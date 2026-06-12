@@ -147,13 +147,13 @@ struct CardView: View {
     private var footerLeft: String {
         switch item.kind {
         case .text, .color:
-            return RussianPlural.characters(item.characterCount)
+            return Plural.characters(item.characterCount)
         case .link:
-            return URL(string: item.text ?? "")?.host ?? RussianPlural.characters(item.characterCount)
+            return URL(string: item.text ?? "")?.host ?? Plural.characters(item.characterCount)
         case .file:
-            return item.filePaths?.first.map { ($0 as NSString).lastPathComponent } ?? "Файл"
+            return item.filePaths?.first.map { ($0 as NSString).lastPathComponent } ?? L("kind.file")
         case .image:
-            return "Изображение"
+            return L("kind.image")
         }
     }
 }

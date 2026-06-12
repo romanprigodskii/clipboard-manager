@@ -19,6 +19,11 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Paste"
 [ -f Resources/Paste.icns ] && cp Resources/Paste.icns "$APP/Contents/Resources/Paste.icns"
 
+# Copy localization bundles
+for lproj in Resources/*.lproj; do
+    [ -d "$lproj" ] && cp -r "$lproj" "$APP/Contents/Resources/"
+done
+
 cat > "$APP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -48,6 +53,13 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
     <string>NSApplication</string>
     <key>NSHighResolutionCapable</key>
     <true/>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
+    <key>CFBundleLocalizations</key>
+    <array>
+        <string>en</string>
+        <string>ru</string>
+    </array>
 </dict>
 </plist>
 PLIST

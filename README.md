@@ -1,50 +1,72 @@
 # Paste
 
-Менеджер буфера обмена для macOS (нативное приложение на Swift/SwiftUI).
-Аналог приложения Paste: история копирований в виде карточек, которая
-выезжает сверху экрана по горячей клавише.
+A native macOS clipboard manager built with Swift and SwiftUI. Keeps your copy history in a slide-up panel you summon with a hotkey — no Electron, no subscriptions.
 
-## Возможности
+![macOS 14+](https://img.shields.io/badge/macOS-14%2B-blue)
+![Swift 5.9](https://img.shields.io/badge/Swift-5.9-orange)
+![License MIT](https://img.shields.io/badge/license-MIT-green)
 
-- **⌘⇧V** — открыть/закрыть панель буфера обмена сверху экрана.
-- Автоматический захват того, что вы копируете: **Текст / Ссылка / Файл /
-  Изображение**, с иконкой приложения-источника и временем.
-- Навигация:
-  - **← →** — листать карточки.
-  - **клик** — выбрать карточку.
-  - **Enter** или **двойной клик** — вставить в активное приложение.
-  - **Shift+Enter** — вставить как обычный текст.
-  - **⌘1…⌘9** — вставить карточку по номеру.
-  - **Пробел** — предпросмотр.
-  - просто **начните печатать** — поиск по истории.
-  - **Esc** — закрыть (или очистить поиск).
-- Контекстное меню (правый клик): Вставить / Вставить как текст / Копировать /
-  Редактировать / Переименовать / Закрепить / Предпросмотр / Удалить.
-- Настройки: срок хранения истории (1 день … 3 месяца / навсегда), максимум
-  элементов, автозапуск при входе, очистка истории.
+## Features
 
-## Сборка и запуск
+- **⌘⇧V** — open / close the clipboard panel from anywhere
+- Captures **Text · Link · Image · File** items automatically, with source app icon and timestamp
+- **Click the search field** or just start typing to filter your history
+- Navigate with **← →**, select with **click**, paste with **Enter** or **double-click**
+- **Shift+Enter** — paste as plain text (strips formatting)
+- **⌘1…⌘9** — paste item by number
+- **Space** — full-size preview
+- **Esc** — close panel (or clear search)
+- Right-click context menu: Paste · Paste as Plain Text · Copy · Edit · Rename · Pin · Preview · Delete
+- Settings: history retention (1 day … forever), item cap, launch at login, accessibility grant
+- Multilingual: **English** and **Russian** UI (follows system language)
+
+## Installation
+
+Download `Paste-Installer.dmg` from the [latest release](../../releases/latest), open it, and copy **Paste.app** to `/Applications`.
+
+On first launch the app lives in the menu bar. Press **⌘⇧V** to open the panel.
+
+## Build from source
 
 ```bash
-./scripts/run.sh          # собрать .app и запустить
-# или
-./scripts/make_app.sh     # только собрать build/Paste.app
+# Build and run (wraps the binary in a .app bundle automatically)
+./scripts/run.sh
+
+# Build only
+./scripts/make_app.sh          # → build/Paste.app
+./scripts/make_app.sh debug    # debug build
 ```
 
-После первого запуска иконка появится в строке меню. Нажмите **⌘⇧V**.
+Requires **Xcode Command Line Tools** (`xcode-select --install`) and macOS 14+.
 
-## Разрешения
+## Permissions
 
-Для **автоматической вставки** (симуляция ⌘V) приложению нужен доступ в
-**Системные настройки → Конфиденциальность и безопасность → Универсальный
-доступ**. При первом запуске появится запрос. Без него история всё равно
-работает — выбранный элемент кладётся в буфер, и его можно вставить вручную
-(⌘V).
+**Automatic paste** (simulating ⌘V into the target app) requires Accessibility access:
 
-> Примечание: при каждой пересборке подпись меняется, поэтому macOS может
-> снова попросить выдать доступ. Для постоянной установки скопируйте
-> `build/Paste.app` в `/Applications`.
+> System Settings → Privacy & Security → Accessibility → enable Paste
 
-## Где хранятся данные
+A prompt appears on first launch. Without it the panel still works — the chosen item is written to the clipboard and you paste manually with ⌘V.
 
-`~/Library/Application Support/Paste/` — `items.json` и папка `images/`.
+> **Note:** Each rebuild changes the code signature, so macOS may ask again. For a permanent install copy `build/Paste.app` to `/Applications`.
+
+## Data storage
+
+`~/Library/Application Support/Paste/` — `items.json` and an `images/` folder.
+
+## Keyboard reference
+
+| Key | Action |
+|-----|--------|
+| ⌘⇧V | Open / close panel |
+| ← → | Navigate cards |
+| Enter | Paste selected item |
+| Shift+Enter | Paste as plain text |
+| ⌘1–9 | Paste by position |
+| Space | Preview |
+| Esc | Close panel / clear search |
+| ⌘N | New text item |
+| ⌘, | Settings |
+| ⌘C | Copy to clipboard |
+| ⌘E | Edit item |
+| ⌘R | Rename item |
+| ⌘⌫ | Delete item |

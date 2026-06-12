@@ -19,11 +19,11 @@ enum Retention: Int, CaseIterable, Identifiable, Hashable {
 
     var title: String {
         switch self {
-        case .oneDay: return "1 день"
-        case .threeDays: return "3 дня"
-        case .sevenDays: return "7 дней"
-        case .twoWeeks: return "14 дней"
-        case .forever: return "Всегда"
+        case .oneDay:    return L("ret.1d")
+        case .threeDays: return L("ret.3d")
+        case .sevenDays: return L("ret.7d")
+        case .twoWeeks:  return L("ret.14d")
+        case .forever:   return L("ret.forever")
         }
     }
 

@@ -5,6 +5,8 @@ struct PasteBarView: View {
     @ObservedObject var ui: PasteUIState
     let actions: PasteActions
 
+    @State private var searchFocused = false
+
     var body: some View {
         let items = ui.filtered(store.items)
 
@@ -18,11 +20,17 @@ struct PasteBarView: View {
             }
         }
         .background(VisualEffectBackground())
-        .onAppear { ui.ensureValidSelection(items) }
+        .onAppear {
+            searchFocused = false
+            ui.ensureValidSelection(items)
+        }
         // Keep the selection valid if the list changes while the bar is open
         // (a background capture, a prune, or a bump that reorders items).
         .onChange(of: items.map(\.id)) { _, _ in
             ui.ensureValidSelection(items)
+        }
+        .onChange(of: ui.search) { _, newVal in
+            if newVal.isEmpty { searchFocused = false }
         }
     }
 
@@ -45,7 +53,7 @@ struct PasteBarView: View {
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
-                .help("Новый текстовый элемент (⌘N)")
+                .help(L("bar.new_item.help"))
 
                 Button {
                     actions.showSettings()
@@ -55,7 +63,7 @@ struct PasteBarView: View {
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
-                .help("Настройки (⌘,)")
+                .help(L("bar.settings.help"))
             }
         }
         .padding(.horizontal, 16)
@@ -67,22 +75,23 @@ struct PasteBarView: View {
     /// this renders the query, a caret, a clear button and the result count.
     private var searchField: some View {
         let searching = !ui.search.isEmpty
+        let active = searching || searchFocused
         return HStack(spacing: 7) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(searching ? Color.accentColor : .secondary)
+                .foregroundStyle(active ? Color.accentColor : .secondary)
 
             HStack(spacing: 2) {
-                Text(searching ? ui.search : "Буфер обмена")
+                Text(searching ? ui.search : L("bar.placeholder"))
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(searching ? Color.primary : Color.secondary)
                     .lineLimit(1)
                     .truncationMode(.head)   // keep the caret end visible
-                if searching { BlinkingCaret() }
+                if active { BlinkingCaret() }
             }
 
             if searching {
-                Text("· \(RussianPlural.results(resultCount))")
+                Text("· \(Plural.results(resultCount))")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .fixedSize()
@@ -94,25 +103,27 @@ struct PasteBarView: View {
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
-                .help("Очистить поиск (Esc)")
+                .help(L("bar.clear.help"))
             }
         }
         .padding(.horizontal, 11)
         .frame(height: 28)
         .background(
             Capsule(style: .continuous)
-                .fill(Color.primary.opacity(searching ? 0.08 : 0.05))
+                .fill(Color.primary.opacity(active ? 0.08 : 0.05))
         )
         .overlay(
             Capsule(style: .continuous)
-                .strokeBorder(Color.accentColor.opacity(searching ? 0.55 : 0), lineWidth: 1)
+                .strokeBorder(Color.accentColor.opacity(active ? 0.55 : 0), lineWidth: 1)
         )
-        .animation(.easeOut(duration: 0.18), value: searching)
+        .animation(.easeOut(duration: 0.18), value: active)
         .contentShape(Capsule())
+        .onTapGesture { searchFocused = true }
     }
 
     private func clearSearch() {
         ui.search = ""
+        searchFocused = false
         ui.ensureValidSelection(store.items)
     }
 
@@ -152,31 +163,31 @@ struct PasteBarView: View {
 
     @ViewBuilder
     private func contextMenu(for item: ClipboardItem) -> some View {
-        Button("Вставить в \(actions.previousAppName)") {
+        Button(Lf("ctx.paste_into", actions.previousAppName)) {
             actions.paste(item, asPlainText: false)
         }
-        Button("Вставить как обычный текст") {
+        Button(L("ctx.paste_plain")) {
             actions.paste(item, asPlainText: true)
         }
-        Button("Копировать") {
+        Button(L("ctx.copy")) {
             actions.copy(item)
         }
         Divider()
-        Button("Редактировать") {
+        Button(L("ctx.edit")) {
             actions.edit(item)
         }
-        Button("Переименовать") {
+        Button(L("ctx.rename")) {
             actions.rename(item)
         }
-        Button(item.pinned ? "Открепить" : "Закрепить") {
+        Button(item.pinned ? L("ctx.unpin") : L("ctx.pin")) {
             actions.togglePin(item)
         }
         Divider()
-        Button("Предпросмотр") {
+        Button(L("ctx.preview")) {
             actions.preview(item)
         }
         Divider()
-        Button("Удалить", role: .destructive) {
+        Button(L("ctx.delete"), role: .destructive) {
             actions.delete(item)
         }
     }
@@ -188,11 +199,11 @@ struct PasteBarView: View {
             Image(systemName: ui.search.isEmpty ? "doc.on.clipboard" : "magnifyingglass")
                 .font(.system(size: 36))
                 .foregroundStyle(.secondary)
-            Text(ui.search.isEmpty ? "Буфер обмена пуст" : "Ничего не найдено")
+            Text(ui.search.isEmpty ? L("bar.empty") : L("bar.no_results"))
                 .font(.system(size: 14))
                 .foregroundStyle(.secondary)
             if !ui.search.isEmpty {
-                Text("по запросу «\(ui.search)»")
+                Text(String(format: L("bar.query"), ui.search))
                     .font(.system(size: 12))
                     .foregroundStyle(.tertiary)
                     .lineLimit(1)

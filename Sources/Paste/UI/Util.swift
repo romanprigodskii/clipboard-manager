@@ -21,13 +21,13 @@ enum AppIconCache {
 enum RelativeTime {
     private static let formatter: RelativeDateTimeFormatter = {
         let f = RelativeDateTimeFormatter()
-        f.locale = Locale(identifier: "ru_RU")
+        f.locale = Locale.current
         f.unitsStyle = .full
         return f
     }()
 
     static func string(from date: Date) -> String {
-        if Date().timeIntervalSince(date) < 5 { return "только что" }
+        if Date().timeIntervalSince(date) < 5 { return L("time.just_now") }
         return formatter.localizedString(for: date, relativeTo: Date())
     }
 }
@@ -66,9 +66,26 @@ enum ThumbnailCache {
     }
 }
 
-enum RussianPlural {
-    /// Picks the right Russian plural form for `count`.
-    private static func form(_ count: Int, _ one: String, _ few: String, _ many: String) -> String {
+enum Plural {
+    static func characters(_ count: Int) -> String {
+        if preferRussian {
+            return "\(count) " + ruForm(count, "символ", "символа", "символов")
+        }
+        return count == 1 ? "1 character" : "\(count) characters"
+    }
+
+    static func results(_ count: Int) -> String {
+        if preferRussian {
+            return "\(count) " + ruForm(count, "результат", "результата", "результатов")
+        }
+        return count == 1 ? "1 result" : "\(count) results"
+    }
+
+    private static var preferRussian: Bool {
+        Locale.preferredLanguages.first?.hasPrefix("ru") == true
+    }
+
+    private static func ruForm(_ count: Int, _ one: String, _ few: String, _ many: String) -> String {
         let n = abs(count) % 100
         let n1 = n % 10
         if n > 10 && n < 20 { return many }
@@ -76,35 +93,25 @@ enum RussianPlural {
         if n1 >= 2 && n1 <= 4 { return few }
         return many
     }
-
-    /// e.g. 1 → "символ", 2 → "символа", 5 → "символов".
-    static func characters(_ count: Int) -> String {
-        "\(count) " + form(count, "символ", "символа", "символов")
-    }
-
-    /// e.g. 1 → "результат", 2 → "результата", 5 → "результатов".
-    static func results(_ count: Int) -> String {
-        "\(count) " + form(count, "результат", "результата", "результатов")
-    }
 }
 
 extension ClipboardItemKind {
     var displayLabel: String {
         switch self {
-        case .text: return "Текст"
-        case .link: return "Ссылка"
-        case .image: return "Изображение"
-        case .file: return "Файл"
-        case .color: return "Цвет"
+        case .text:  return L("kind.text")
+        case .link:  return L("kind.link")
+        case .image: return L("kind.image")
+        case .file:  return L("kind.file")
+        case .color: return L("kind.color")
         }
     }
 
     var headerColor: Color {
         switch self {
-        case .text: return Color(red: 0.49, green: 0.51, blue: 0.55)
-        case .link: return Color(red: 0.93, green: 0.31, blue: 0.27)
+        case .text:  return Color(red: 0.49, green: 0.51, blue: 0.55)
+        case .link:  return Color(red: 0.93, green: 0.31, blue: 0.27)
         case .image: return Color(red: 0.55, green: 0.40, blue: 0.85)
-        case .file: return Color(red: 0.27, green: 0.55, blue: 0.97)
+        case .file:  return Color(red: 0.27, green: 0.55, blue: 0.97)
         case .color: return Color(red: 0.20, green: 0.65, blue: 0.55)
         }
     }

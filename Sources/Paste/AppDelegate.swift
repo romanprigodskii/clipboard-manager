@@ -77,8 +77,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
         if Permissions.ensureAccessibility(prompt: true) {
             NSApp.activate()
             let alert = NSAlert()
-            alert.messageText = "Автоматическая вставка включена"
-            alert.informativeText = "Универсальный доступ уже предоставлен."
+            alert.messageText = L("alert.auto_paste_on.title")
+            alert.informativeText = L("alert.auto_paste_on.body")
             alert.runModal()
         }
     }
@@ -99,20 +99,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
         }
 
         let menu = NSMenu()
-        menu.addItem(withTitle: "Показать буфер обмена  (⌘⇧V)",
+        menu.addItem(withTitle: L("menu.show"),
                      action: #selector(showBarFromMenu), keyEquivalent: "")
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Новый текстовый элемент",
+        menu.addItem(withTitle: L("menu.new_item"),
                      action: #selector(newTextItemFromMenu), keyEquivalent: "n")
-        menu.addItem(withTitle: "Настройки…",
+        menu.addItem(withTitle: L("menu.settings"),
                      action: #selector(openSettings), keyEquivalent: ",")
-        menu.addItem(withTitle: "Разрешить автоматическую вставку…",
+        menu.addItem(withTitle: L("menu.allow_paste"),
                      action: #selector(requestAccessibility), keyEquivalent: "")
         menu.addItem(.separator())
-        menu.addItem(withTitle: "О программе Paste",
+        menu.addItem(withTitle: L("menu.about"),
                      action: #selector(showAbout), keyEquivalent: "")
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Завершить Paste",
+        menu.addItem(withTitle: L("menu.quit"),
                      action: #selector(quit), keyEquivalent: "q")
         for item in menu.items { item.target = self }
         statusMenu = menu
@@ -143,7 +143,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
         NSApp.activate()
         let alert = NSAlert()
         alert.messageText = "Paste"
-        alert.informativeText = "Менеджер буфера обмена для macOS.\nГорячая клавиша: ⌘⇧V"
+        alert.informativeText = L("alert.about.body")
         alert.runModal()
     }
 
@@ -157,7 +157,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
             // view's fitting size, so nothing gets clipped.
             let window = NSWindow(contentViewController: NSHostingController(rootView: view))
             window.styleMask = [.titled, .closable]
-            window.title = "Настройки Paste"
+            window.title = L("window.settings")
             window.center()
             window.isReleasedWhenClosed = false
             settingsWindow = window
@@ -394,7 +394,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
     // MARK: - PasteActions
 
     var previousAppName: String {
-        previousApp?.localizedName ?? "приложение"
+        previousApp?.localizedName ?? L("fallback.app")
     }
 
     func paste(_ item: ClipboardItem, asPlainText: Bool) {
@@ -452,10 +452,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
         didShowAccessibilityHint = true
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
-        alert.messageText = "Разрешите автоматическую вставку"
-        alert.informativeText = "Элемент скопирован в буфер обмена — пока вставьте вручную (⌘V).\n\nЧтобы Paste вставлял сам, включите его в Системные настройки → Конфиденциальность и безопасность → Универсальный доступ, затем перезапустите Paste."
-        alert.addButton(withTitle: "Открыть настройки")
-        alert.addButton(withTitle: "Позже")
+        alert.messageText = L("alert.allow_paste.title")
+        alert.informativeText = L("alert.allow_paste.body")
+        alert.addButton(withTitle: L("btn.open_settings"))
+        alert.addButton(withTitle: L("btn.later"))
         if alert.runModal() == .alertFirstButtonReturn {
             Permissions.ensureAccessibility(prompt: true)
         }
@@ -474,7 +474,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
     func rename(_ item: ClipboardItem) {
         let wasVisible = isBarVisible
         hideBar(restoreFocus: false)
-        if let name = promptLine(title: "Переименовать",
+        if let name = promptLine(title: L("dlg.rename"),
                                  initial: item.customName ?? "") {
             store.rename(item, to: name)
         }
@@ -485,7 +485,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
         guard item.kind == .text || item.kind == .link else { return }
         let wasVisible = isBarVisible
         hideBar(restoreFocus: false)
-        if let text = promptMultiline(title: "Редактировать",
+        if let text = promptMultiline(title: L("dlg.edit"),
                                       initial: item.text ?? "") {
             store.updateText(item, to: text)
         }
@@ -524,7 +524,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
     func newTextItem() {
         let wasVisible = isBarVisible
         hideBar(restoreFocus: false)
-        if let text = promptMultiline(title: "Новый текстовый элемент", initial: ""),
+        if let text = promptMultiline(title: L("dlg.new_item"), initial: ""),
            !text.isEmpty {
             store.add(ClipboardItem(kind: .text, text: text, sourceAppName: "Paste"))
         }
@@ -538,7 +538,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
         let alert = NSAlert()
         alert.messageText = title
         alert.addButton(withTitle: "OK")
-        alert.addButton(withTitle: "Отмена")
+        alert.addButton(withTitle: L("btn.cancel"))
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 280, height: 24))
         field.stringValue = initial
         alert.accessoryView = field
@@ -552,7 +552,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
         let alert = NSAlert()
         alert.messageText = title
         alert.addButton(withTitle: "OK")
-        alert.addButton(withTitle: "Отмена")
+        alert.addButton(withTitle: L("btn.cancel"))
 
         let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 360, height: 160))
         let textView = NSTextView(frame: scroll.bounds)

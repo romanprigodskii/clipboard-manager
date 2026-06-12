@@ -1,0 +1,75 @@
+/* Status menu */
+"menu.show" = "Show Clipboard  (⌘⇧V)";
+"menu.new_item" = "New Text Item";
+"menu.settings" = "Settings…";
+"menu.allow_paste" = "Allow Automatic Paste…";
+"menu.about" = "About Paste";
+"menu.quit" = "Quit Paste";
+
+/* Alerts */
+"alert.auto_paste_on.title" = "Automatic Paste Enabled";
+"alert.auto_paste_on.body" = "Accessibility access is already granted.";
+"alert.about.body" = "Clipboard manager for macOS.\nHot key: ⌘⇧V";
+"alert.allow_paste.title" = "Allow Automatic Paste";
+"alert.allow_paste.body" = "Item copied to clipboard — paste manually for now (⌘V).\n\nTo enable automatic pasting, add Paste in System Settings → Privacy & Security → Accessibility, then relaunch Paste.";
+
+/* Buttons */
+"btn.open_settings" = "Open Settings";
+"btn.later" = "Later";
+"btn.cancel" = "Cancel";
+"btn.allow" = "Allow…";
+
+/* Windows / dialogs */
+"window.settings" = "Paste Settings";
+"dlg.rename" = "Rename";
+"dlg.edit" = "Edit";
+"dlg.new_item" = "New Text Item";
+
+/* Clipboard bar */
+"bar.placeholder" = "Clipboard";
+"bar.new_item.help" = "New text item (⌘N)";
+"bar.settings.help" = "Settings (⌘,)";
+"bar.clear.help" = "Clear search (Esc)";
+"bar.empty" = "Clipboard is empty";
+"bar.no_results" = "Nothing found";
+"bar.query" = "for query \"%@\"";
+
+/* Context menu */
+"ctx.paste_into" = "Paste into %@";
+"ctx.paste_plain" = "Paste as Plain Text";
+"ctx.copy" = "Copy";
+"ctx.edit" = "Edit";
+"ctx.rename" = "Rename";
+"ctx.pin" = "Pin";
+"ctx.unpin" = "Unpin";
+"ctx.preview" = "Preview";
+"ctx.delete" = "Delete";
+
+/* Settings view */
+"s.section.history" = "History";
+"s.section.general" = "General";
+"s.keep" = "Keep history";
+"s.max_items" = "Maximum items";
+"s.launch" = "Launch at login";
+"s.hotkey" = "Hot key";
+"s.auto_paste" = "Automatic paste";
+"s.clear" = "Clear History";
+"s.subtitle" = "Clipboard manager";
+
+/* Retention picker */
+"ret.1d" = "1 day";
+"ret.3d" = "3 days";
+"ret.7d" = "7 days";
+"ret.14d" = "14 days";
+"ret.forever" = "Forever";
+
+/* Item kind labels */
+"kind.text" = "Text";
+"kind.link" = "Link";
+"kind.image" = "Image";
+"kind.file" = "File";
+"kind.color" = "Color";
+
+/* Misc */
+"time.just_now" = "just now";
+"fallback.app" = "app";

@@ -12,8 +12,8 @@ struct SettingsView: View {
             Divider()
 
             VStack(alignment: .leading, spacing: 18) {
-                section("История") {
-                    row("Хранить историю") {
+                section(L("s.section.history")) {
+                    row(L("s.keep")) {
                         Picker("", selection: $settings.retention) {
                             ForEach(Retention.allCases) { Text($0.title).tag($0) }
                         }
@@ -21,7 +21,7 @@ struct SettingsView: View {
                         .frame(width: 130)
                     }
 
-                    row("Максимум элементов") {
+                    row(L("s.max_items")) {
                         HStack(spacing: 8) {
                             Text("\(settings.maxItems)")
                                 .font(.system(size: 13, weight: .medium))
@@ -33,21 +33,21 @@ struct SettingsView: View {
                     }
                 }
 
-                section("Основное") {
-                    row("Запускать при входе") {
+                section(L("s.section.general")) {
+                    row(L("s.launch")) {
                         Toggle("", isOn: $settings.launchAtLogin)
                             .labelsHidden()
                             .toggleStyle(.switch)
                     }
 
-                    row("Горячая клавиша") {
+                    row(L("s.hotkey")) {
                         Text("⌘⇧V")
                             .font(.system(size: 13, weight: .medium, design: .rounded))
                             .foregroundStyle(.secondary)
                     }
 
-                    row("Автоматическая вставка") {
-                        Button("Разрешить…", action: onRequestAccessibility)
+                    row(L("s.auto_paste")) {
+                        Button(L("btn.allow"), action: onRequestAccessibility)
                             .controlSize(.small)
                     }
                 }
@@ -58,7 +58,7 @@ struct SettingsView: View {
 
             HStack {
                 Button(role: .destructive, action: onClear) {
-                    Label("Очистить историю", systemImage: "trash")
+                    Label(L("s.clear"), systemImage: "trash")
                 }
                 Spacer()
                 Text("Paste 1.0")
@@ -84,7 +84,7 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Paste")
                     .font(.system(size: 16, weight: .semibold))
-                Text("Менеджер буфера обмена")
+                Text(L("s.subtitle"))
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
             }
