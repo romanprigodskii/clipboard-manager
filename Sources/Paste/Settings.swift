@@ -1,0 +1,90 @@
+import Foundation
+import ServiceManagement
+
+extension Notification.Name {
+    /// Posted when a setting that affects pruning (retention / item cap) changes,
+    /// so the store can apply it immediately instead of waiting for the timer.
+    static let pasteRetentionChanged = Notification.Name("pasteRetentionChanged")
+}
+
+/// How long non-pinned items are kept before being pruned.
+enum Retention: Int, CaseIterable, Identifiable, Hashable {
+    case oneDay = 1
+    case threeDays = 3
+    case sevenDays = 7
+    case twoWeeks = 14
+    case forever = 0
+
+    var id: Int { rawValue }
+
+    var title: String {
+        switch self {
+        case .oneDay: return "1 день"
+        case .threeDays: return "3 дня"
+        case .sevenDays: return "7 дней"
+        case .twoWeeks: return "14 дней"
+        case .forever: return "Всегда"
+        }
+    }
+
+    /// Maximum age in seconds, or nil for "keep forever".
+    var maxAge: TimeInterval? {
+        rawValue == 0 ? nil : TimeInterval(rawValue) * 86_400
+    }
+}
+
+@MainActor
+final class AppSettings: ObservableObject {
+    static let shared = AppSettings()
+
+    private let defaults = UserDefaults.standard
+
+    @Published var retention: Retention {
+        didSet {
+            defaults.set(retention.rawValue, forKey: Keys.retention)
+            NotificationCenter.default.post(name: .pasteRetentionChanged, object: nil)
+        }
+    }
+
+    @Published var maxItems: Int {
+        didSet {
+            defaults.set(maxItems, forKey: Keys.maxItems)
+            NotificationCenter.default.post(name: .pasteRetentionChanged, object: nil)
+        }
+    }
+
+    @Published var launchAtLogin: Bool {
+        didSet { applyLaunchAtLogin() }
+    }
+
+    private enum Keys {
+        static let retention = "retention"
+        static let maxItems = "maxItems"
+    }
+
+    private init() {
+        let storedRetention = defaults.object(forKey: Keys.retention) as? Int
+        retention = Retention(rawValue: storedRetention ?? Retention.sevenDays.rawValue) ?? .sevenDays
+
+        let storedMax = defaults.object(forKey: Keys.maxItems) as? Int
+        maxItems = storedMax ?? 200
+
+        launchAtLogin = (SMAppService.mainApp.status == .enabled)
+    }
+
+    private func applyLaunchAtLogin() {
+        do {
+            if launchAtLogin {
+                if SMAppService.mainApp.status != .enabled {
+                    try SMAppService.mainApp.register()
+                }
+            } else {
+                if SMAppService.mainApp.status == .enabled {
+                    try SMAppService.mainApp.unregister()
+                }
+            }
+        } catch {
+            NSLog("Paste: launch-at-login change failed: \(error)")
+        }
+    }
+}
