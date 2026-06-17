@@ -17,19 +17,24 @@ final class HotKey {
 
     /// `keyCode` is a Carbon virtual key code (e.g. kVK_ANSI_V).
     /// `modifiers` is a Carbon modifier mask (e.g. cmdKey | shiftKey).
-    func register(keyCode: UInt32, modifiers: UInt32) {
+    /// Returns `noErr` on success. A non-`noErr` result — notably
+    /// `eventHotKeyExistsErr` (-9878) — means another app already owns the
+    /// combo and the hot key will be dead, so the caller should surface it.
+    @discardableResult
+    func register(keyCode: UInt32, modifiers: UInt32) -> OSStatus {
         var eventType = EventTypeSpec(eventClass: OSType(kEventClassKeyboard),
                                       eventKind: UInt32(kEventHotKeyPressed))
 
         // A closure with no captures converts to a C function pointer.
-        InstallEventHandler(GetApplicationEventTarget(), { _, _, _ -> OSStatus in
+        let installStatus = InstallEventHandler(GetApplicationEventTarget(), { _, _, _ -> OSStatus in
             HotKey.shared?.onPressed?()
             return noErr
         }, 1, &eventType, nil, &handlerRef)
+        guard installStatus == noErr else { return installStatus }
 
         let hotKeyID = EventHotKeyID(signature: OSType(0x50415354 /* 'PAST' */), id: 1)
-        RegisterEventHotKey(keyCode, modifiers, hotKeyID,
-                            GetApplicationEventTarget(), 0, &hotKeyRef)
+        return RegisterEventHotKey(keyCode, modifiers, hotKeyID,
+                                   GetApplicationEventTarget(), 0, &hotKeyRef)
     }
 
     deinit {

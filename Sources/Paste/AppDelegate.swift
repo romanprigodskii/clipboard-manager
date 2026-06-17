@@ -17,7 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
     private var settingsWindow: NSWindow?
 
     private var keyMonitor: Any?
-    private var resignObserver: Any?
+    private var clickMonitor: Any?
     private var pruneTimer: Timer?
     private var signalSource: DispatchSourceSignal?
     private var pasteWorkItem: DispatchWorkItem?
@@ -40,8 +40,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
         monitor.start()
 
         hotKey.onPressed = { [weak self] in self?.toggleBar() }
-        hotKey.register(keyCode: UInt32(kVK_ANSI_V),
-                        modifiers: UInt32(cmdKey | shiftKey))
+        let hotKeyStatus = hotKey.register(keyCode: UInt32(kVK_ANSI_V),
+                                           modifiers: UInt32(cmdKey | shiftKey))
+        if hotKeyStatus != noErr {
+            NSLog("[Paste] ⌘⇧V hot key registration failed (OSStatus \(hotKeyStatus)). " +
+                  "Another app may already own this shortcut.")
+        }
 
         setupStatusItem()
 
@@ -164,7 +168,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
         }
         // An accessory app can present and focus a window without switching to
         // the .regular activation policy (which would add a stray Dock icon).
-        NSApp.activate(ignoringOtherApps: true)
+        NSApp.activate()
         settingsWindow?.center()
         settingsWindow?.makeKeyAndOrderFront(nil)
     }
@@ -209,14 +213,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
         ui.selectFirst(ui.filtered(store.items))
         positionPanel()
 
-        // Force activation so the borderless panel becomes key and hardware
-        // keyboard events route to it.
-        NSApp.activate(ignoringOtherApps: true)
+        // macOS 14+ uses cooperative activation: a background accessory app can
+        // no longer force itself frontmost (`activate(ignoringOtherApps:)` is
+        // now ignored), which is why the bar failed to open over a browser. The
+        // panel is a `.nonactivatingPanel`, so it becomes key and receives
+        // keyboard events *without* our app winning activation. We still call
+        // the modern `activate()` (a harmless cooperative request), then use
+        // `orderFrontRegardless()` — which places the panel above the frontmost
+        // app even while we stay an inactive accessory.
+        NSApp.activate()
         panel?.makeKeyAndOrderFront(nil)
+        panel?.orderFrontRegardless()
         isBarVisible = true
 
         installKeyMonitor()
-        installResignObserver()
+        installDismissMonitor()
     }
 
     func closeBar() { hideBar() }
@@ -230,7 +241,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
         isBarVisible = false
         closePreview()
         removeKeyMonitor()
-        removeResignObserver()
+        removeDismissMonitor()
         panel?.orderOut(nil)
         if restoreFocus { previousApp?.activate() }
     }
@@ -263,21 +274,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
         keyMonitor = nil
     }
 
-    /// Auto-hide the bar when the user switches to another app (clicks
-    /// elsewhere, presses ⌘Tab, etc.). Mirrors Spotlight's behaviour.
-    private func installResignObserver() {
-        guard resignObserver == nil else { return }
-        resignObserver = NotificationCenter.default.addObserver(
-            forName: NSApplication.didResignActiveNotification,
-            object: nil, queue: .main) { [weak self] _ in
-            // User switched to another app — hide, but don't steal focus back.
+    /// Dismiss the bar when the user clicks into another app. We deliberately do
+    /// NOT hide on `didResignActiveNotification`: the bar is a non-activating
+    /// panel, so our app never becomes frontmost — the app underneath stays
+    /// active, which would make resign fire immediately and flash the bar shut
+    /// (the bug that stopped it opening over a browser). A global mouse-down
+    /// monitor only fires for clicks in *other* apps (clicks inside our own
+    /// panel are never reported to a global monitor), so it's the correct
+    /// dismissal signal. Esc is handled separately in `handleKey`. Global mouse
+    /// monitors need no Accessibility/Input-Monitoring grant.
+    private func installDismissMonitor() {
+        guard clickMonitor == nil else { return }
+        clickMonitor = NSEvent.addGlobalMonitorForEvents(
+            matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { [weak self] _ in
             MainActor.assumeIsolated { self?.hideBar(restoreFocus: false) }
         }
     }
 
-    private func removeResignObserver() {
-        if let resignObserver { NotificationCenter.default.removeObserver(resignObserver) }
-        resignObserver = nil
+    private func removeDismissMonitor() {
+        if let clickMonitor { NSEvent.removeMonitor(clickMonitor) }
+        clickMonitor = nil
     }
 
     // MARK: - Keyboard handling
@@ -450,7 +466,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
     private func showAccessibilityHintIfNeeded() {
         guard !didShowAccessibilityHint else { return }
         didShowAccessibilityHint = true
-        NSApp.activate(ignoringOtherApps: true)
+        NSApp.activate()
         let alert = NSAlert()
         alert.messageText = L("alert.allow_paste.title")
         alert.informativeText = L("alert.allow_paste.body")
