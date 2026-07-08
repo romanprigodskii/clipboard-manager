@@ -203,17 +203,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
 
     private func positionPanel() {
         guard let panel, let screen = activeScreen else { return }
-        // Full frame width: visibleFrame is inset by a left/right Dock, which
-        // left the bar looking chopped off on that side (the panel floats
-        // above the Dock's window level, so nothing covers it). Keep sitting
-        // *above* a bottom Dock — visibleFrame.minY — so it stays reachable.
+        // Flush to the very bottom edge, full frame width — the bar slides
+        // over a pinned Dock (bottom or side) instead of stacking above it,
+        // like the original Paste. visibleFrame would inset it, leaving the
+        // bar floating mid-air over a bottom Dock and chopped off by a side
+        // one.
         let frame = NSRect(x: screen.frame.minX,
-                           y: screen.visibleFrame.minY,
+                           y: screen.frame.minY,
                            width: screen.frame.width,
                            height: PasteBarPanel.height)
         // With an auto-hiding Dock its reveal strip sits under the bar, and at
         // `.statusBar` level the Dock would slide up invisible *behind* the
-        // bar. Nothing pinned can chop the bar in that setup, so the lower
+        // bar. Nothing pinned can cover the bar in that setup, so the lower
         // `.floating` level (under the Dock) is safe there.
         panel.level = dockAutoHides ? .floating : .statusBar
         panel.setFrame(frame, display: true)
