@@ -28,21 +28,32 @@ struct PreviewView: View {
         .background(Color(nsColor: .textBackgroundColor))
     }
 
+    /// Text layout cost grows with length; beyond this the preview shows a
+    /// truncated excerpt (a Google Docs copy can be megabytes).
+    private static let textLimit = 30_000
+
     @ViewBuilder
     private var content: some View {
         switch item.kind {
         case .text, .link, .color:
             ScrollView {
-                Text(item.text ?? "")
-                    .font(.system(size: 14))
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .topLeading)
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(displayText)
+                        .font(.system(size: 14))
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .topLeading)
+                    if item.characterCount > Self.textLimit {
+                        Text(Lf("preview.truncated", Self.textLimit, item.characterCount))
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                    }
+                }
             }
         case .file:
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(item.filePaths ?? [], id: \.self) { path in
                     HStack {
-                        Image(nsImage: NSWorkspace.shared.icon(forFile: path))
+                        Image(nsImage: FileIconCache.icon(forPath: path))
                             .resizable().frame(width: 28, height: 28)
                         Text(path).font(.system(size: 12)).lineLimit(1)
                     }
@@ -50,14 +61,19 @@ struct PreviewView: View {
                 Spacer()
             }
         case .image:
-            if let name = item.imageFileName,
-               let url = store.imageURL(for: item),
-               let image = ThumbnailCache.image(named: name, url: url) {
+            if let url = store.imageURL(for: item),
+               let image = ThumbnailCache.previewImage(url: url) {
                 Image(nsImage: image)
                     .resizable()
                     .aspectRatio(contentMode: .fit)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
+    }
+
+    private var displayText: String {
+        let text = item.text ?? ""
+        guard item.characterCount > Self.textLimit else { return text }
+        return String(text.prefix(Self.textLimit))
     }
 }

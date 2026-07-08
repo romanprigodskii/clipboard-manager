@@ -10,6 +10,12 @@ final class ClipboardStore: ObservableObject {
     private let imagesDir: URL
     private var itemsFile: URL { baseDir.appendingPathComponent("items.json") }
 
+    /// Serial queue for all disk work. Encoding a history that holds
+    /// multi-megabyte text items after every capture stalled the main thread,
+    /// which read as system-wide lag while copying.
+    private let ioQueue = DispatchQueue(label: "com.paste.store-io", qos: .utility)
+    private var pendingSave: DispatchWorkItem?
+
     init() {
         let support = FileManager.default.urls(for: .applicationSupportDirectory,
                                                in: .userDomainMask)[0]
@@ -36,6 +42,20 @@ final class ClipboardStore: ObservableObject {
         do {
             let data = try Data(contentsOf: itemsFile)
             items = try JSONDecoder().decode([ClipboardItem].self, from: data)
+            // Items persisted before preview/count caching existed lack the
+            // derived fields — fill them once so renders stay O(1).
+            for i in items.indices
+            where items[i].text != nil && (items[i].charCount == nil || items[i].textPreview == nil) {
+                items[i].refreshTextDerivatives()
+            }
+            // Heal crash inconsistencies: deletes unlink image files right
+            // away while the history write is debounced, so a hard kill can
+            // resurrect items whose file is gone — dead cards forever.
+            items.removeAll { item in
+                guard item.kind == .image, let name = item.imageFileName else { return false }
+                return !FileManager.default.fileExists(
+                    atPath: imagesDir.appendingPathComponent(name).path)
+            }
             resort()
         } catch {
             // Don't silently destroy a corrupt file — back it up so the data
@@ -59,15 +79,32 @@ final class ClipboardStore: ObservableObject {
         }
     }
 
+    /// Debounced, off-main persistence: mutations often come in bursts (add +
+    /// prune, bump + reorder), and JSON-encoding a large history is too slow
+    /// for the main thread. Snapshot now, encode and write ~0.25 s later on
+    /// the serial IO queue.
     private func save() {
-        guard let data = try? JSONEncoder().encode(items) else { return }
-        try? data.write(to: itemsFile, options: .atomic)
+        pendingSave?.cancel()
+        let snapshot = items
+        let url = itemsFile
+        let work = DispatchWorkItem { Self.write(snapshot, to: url) }
+        pendingSave = work
+        ioQueue.asyncAfter(deadline: .now() + 0.25, execute: work)
     }
 
-    /// Flush to disk on demand (e.g. on app termination). History is already
-    /// saved after every mutation, so this is a belt-and-suspenders safety net.
+    private nonisolated static func write(_ items: [ClipboardItem], to url: URL) {
+        guard let data = try? JSONEncoder().encode(items) else { return }
+        try? data.write(to: url, options: .atomic)
+    }
+
+    /// Synchronous flush for app termination — a debounced save pending at
+    /// quit must not be lost.
     func flush() {
-        save()
+        pendingSave?.cancel()
+        pendingSave = nil
+        let snapshot = items
+        let url = itemsFile
+        ioQueue.sync { Self.write(snapshot, to: url) }
     }
 
     // MARK: - Mutations
@@ -78,7 +115,7 @@ final class ClipboardStore: ObservableObject {
         // Deduplicate text / link / file content: drop the old copy, keep its
         // pinned state and custom name, and re-insert at the top.
         if item.kind != .image,
-           let idx = items.firstIndex(where: { $0.contentSignature == item.contentSignature }) {
+           let idx = items.firstIndex(where: { $0.matchesContent(of: item) }) {
             let old = items[idx]
             item.pinned = old.pinned
             if item.customName == nil { item.customName = old.customName }
@@ -128,10 +165,10 @@ final class ClipboardStore: ObservableObject {
         if items[idx].kind == .text || items[idx].kind == .link {
             items[idx].kind = ClipboardItem.textKind(for: text)
         }
-        // Merge any pre-existing item that now shares this content signature.
-        let editedID = items[idx].id
-        let signature = items[idx].contentSignature
-        if let dup = items.firstIndex(where: { $0.id != editedID && $0.contentSignature == signature }) {
+        items[idx].refreshTextDerivatives()
+        // Merge any pre-existing item that now shares this content.
+        let edited = items[idx]
+        if let dup = items.firstIndex(where: { $0.id != edited.id && $0.matchesContent(of: edited) }) {
             if items[dup].pinned { items[idx].pinned = true }
             items.remove(at: dup)
         }
@@ -147,16 +184,30 @@ final class ClipboardStore: ObservableObject {
 
     // MARK: - Images
 
-    func saveImage(data: Data) -> String {
+    /// PNG-encoding a large screenshot takes hundreds of ms, so it runs on
+    /// the IO queue — and the item is only added once the file is on disk.
+    /// Publishing the name before the write landed let a paste of the fresh
+    /// item read a missing file (wiping the pasteboard) and left its card
+    /// rendering a placeholder.
+    func addImage(data: Data, sourceBundleID: String?, sourceAppName: String?) {
         let name = UUID().uuidString + ".png"
         let url = imagesDir.appendingPathComponent(name)
-        if let rep = NSBitmapImageRep(data: data),
-           let png = rep.representation(using: .png, properties: [:]) {
-            try? png.write(to: url)
-        } else {
-            try? data.write(to: url)
+        ioQueue.async {
+            if let rep = NSBitmapImageRep(data: data),
+               let png = rep.representation(using: .png, properties: [:]) {
+                try? png.write(to: url, options: .atomic)
+            } else {
+                try? data.write(to: url, options: .atomic)
+            }
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    self.add(ClipboardItem(kind: .image,
+                                           imageFileName: name,
+                                           sourceBundleID: sourceBundleID,
+                                           sourceAppName: sourceAppName))
+                }
+            }
         }
-        return name
     }
 
     func imageURL(for item: ClipboardItem) -> URL? {
@@ -167,7 +218,7 @@ final class ClipboardStore: ObservableObject {
     private func deleteImageFile(for item: ClipboardItem) {
         ThumbnailCache.remove(item.imageFileName)
         guard let url = imageURL(for: item) else { return }
-        try? FileManager.default.removeItem(at: url)
+        ioQueue.async { try? FileManager.default.removeItem(at: url) }
     }
 
     // MARK: - Housekeeping

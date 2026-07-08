@@ -73,3 +73,6 @@
 /* Misc */
 "time.just_now" = "just now";
 "fallback.app" = "app";
+
+/* Preview */
+"preview.truncated" = "Showing the first %d of %d characters";

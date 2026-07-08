@@ -10,14 +10,15 @@ enum PasteService {
                                   store: ClipboardStore,
                                   asPlainText: Bool) {
         let pb = NSPasteboard.general
-        pb.clearContents()
 
         switch item.kind {
         case .text, .link, .color:
+            pb.clearContents()
             pb.setString(item.text ?? "", forType: .string)
 
         case .file:
             let paths = item.filePaths ?? []
+            pb.clearContents()
             if asPlainText {
                 pb.setString(paths.joined(separator: "\n"), forType: .string)
             } else {
@@ -26,9 +27,12 @@ enum PasteService {
             }
 
         case .image:
-            if let url = store.imageURL(for: item), let image = NSImage(contentsOf: url) {
-                pb.writeObjects([image])
-            }
+            // Load before clearing: a missing or corrupt file must not wipe
+            // whatever the user currently has on the pasteboard.
+            guard let url = store.imageURL(for: item),
+                  let image = NSImage(contentsOf: url) else { return }
+            pb.clearContents()
+            pb.writeObjects([image])
         }
 
         // Don't let the monitor re-capture this as a new entry.

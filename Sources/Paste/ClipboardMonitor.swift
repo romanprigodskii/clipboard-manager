@@ -70,13 +70,9 @@ final class ClipboardMonitor {
             return
         }
 
-        // 4. Images.
+        // 4. Images. The item appears once the file is written (off-main).
         if let data = pasteboard.data(forType: .png) ?? pasteboard.data(forType: .tiff) {
-            let fileName = store.saveImage(data: data)
-            store.add(ClipboardItem(kind: .image,
-                                    imageFileName: fileName,
-                                    sourceBundleID: bundleID,
-                                    sourceAppName: appName))
+            store.addImage(data: data, sourceBundleID: bundleID, sourceAppName: appName)
             return
         }
     }

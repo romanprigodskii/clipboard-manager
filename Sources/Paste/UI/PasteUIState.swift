@@ -8,17 +8,47 @@ final class PasteUIState: ObservableObject {
     @Published var search: String = ""
     @Published var selectedID: UUID?
 
+    // The bar recomputes the filtered list several times per keystroke (view
+    // body, result count, key handling) — memoize so each query scans once.
+    private var lastQuery = ""
+    private var lastInput: [ClipboardItem] = []
+    private var lastResult: [ClipboardItem] = []
+    private var hasCache = false
+
     func filtered(_ items: [ClipboardItem]) -> [ClipboardItem] {
-        let query = search.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !query.isEmpty else { return items }
-        return items.filter { item in
-            if let text = item.text, text.lowercased().contains(query) { return true }
-            if let name = item.customName, name.lowercased().contains(query) { return true }
-            if let app = item.sourceAppName, app.lowercased().contains(query) { return true }
-            if let paths = item.filePaths, paths.contains(where: { $0.lowercased().contains(query) }) { return true }
-            if item.kind.displayLabel.lowercased().contains(query) { return true }
-            return false
+        let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else {
+            // Drop the memo when not searching — a stale snapshot would pin
+            // deleted items (and their large payloads) in memory.
+            if hasCache {
+                lastQuery = ""
+                lastInput = []
+                lastResult = []
+                hasCache = false
+            }
+            return items
         }
+        if hasCache, query == lastQuery, items == lastInput { return lastResult }
+        let result = items.filter { matches($0, query) }
+        lastQuery = query
+        lastInput = items
+        lastResult = result
+        hasCache = true
+        return result
+    }
+
+    /// Case-insensitive match via `range(of:)`, which scans in place —
+    /// `.lowercased().contains` allocated a full copy of every payload (a
+    /// Google Docs copy can be megabytes) on every keystroke.
+    private func matches(_ item: ClipboardItem, _ query: String) -> Bool {
+        func has(_ haystack: String?) -> Bool {
+            haystack?.range(of: query, options: .caseInsensitive) != nil
+        }
+        if has(item.text) { return true }
+        if has(item.customName) { return true }
+        if has(item.sourceAppName) { return true }
+        if let paths = item.filePaths, paths.contains(where: { has($0) }) { return true }
+        return has(item.kind.displayLabel)
     }
 
     // MARK: - Selection (by id)

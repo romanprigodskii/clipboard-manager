@@ -67,7 +67,7 @@ struct CardView: View {
         Group {
             switch item.kind {
             case .text, .link, .color:
-                Text(item.text ?? "")
+                Text(item.preview)
                     .font(.system(size: 13))
                     .foregroundStyle(Color(nsColor: .labelColor))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -88,7 +88,7 @@ struct CardView: View {
         VStack(spacing: 8) {
             Spacer()
             if let path = item.filePaths?.first {
-                Image(nsImage: NSWorkspace.shared.icon(forFile: path))
+                Image(nsImage: FileIconCache.icon(forPath: path))
                     .resizable()
                     .frame(width: 64, height: 64)
                 Text((path as NSString).lastPathComponent)

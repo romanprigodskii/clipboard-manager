@@ -1,4 +1,5 @@
 import AppKit
+import ImageIO
 import SwiftUI
 
 /// Caches application icons by bundle identifier.
@@ -32,37 +33,66 @@ enum RelativeTime {
     }
 }
 
-/// Decodes and downscales clipboard images once, then serves them from memory.
+/// Downsampled clipboard-image thumbnails, served from a bounded cache.
 /// SwiftUI re-evaluates card bodies frequently (selection, search, new
 /// captures); decoding the full PNG inline each time causes visible jank.
 @MainActor
 enum ThumbnailCache {
-    private static var cache: [String: NSImage] = [:]
+    private static let cache: NSCache<NSString, NSImage> = {
+        let cache = NSCache<NSString, NSImage>()
+        cache.countLimit = 80   // bounds memory; evicts under pressure too
+        return cache
+    }()
 
-    static func image(named name: String, url: URL, maxDimension: CGFloat = 600) -> NSImage? {
-        if let cached = cache[name] { return cached }
-        guard let full = NSImage(contentsOf: url) else { return nil }
-
-        let size = full.size
-        let longest = max(size.width, size.height)
-        let scale = longest > maxDimension ? maxDimension / longest : 1
-        let target = NSSize(width: max(1, size.width * scale),
-                            height: max(1, size.height * scale))
-
-        let thumb = NSImage(size: target)
-        thumb.lockFocus()
-        full.draw(in: NSRect(origin: .zero, size: target),
-                  from: NSRect(origin: .zero, size: size),
-                  operation: .copy, fraction: 1)
-        thumb.unlockFocus()
-
-        cache[name] = thumb
+    static func image(named name: String, url: URL) -> NSImage? {
+        if let cached = cache.object(forKey: name as NSString) { return cached }
+        guard let thumb = downsampled(url: url, maxPixelSize: 640) else { return nil }
+        cache.setObject(thumb, forKey: name as NSString)
         return thumb
+    }
+
+    /// Larger one-off decode for the preview window (not cached — one image
+    /// per open, and caching both sizes under one key would clash).
+    static func previewImage(url: URL) -> NSImage? {
+        downsampled(url: url, maxPixelSize: 1600)
     }
 
     static func remove(_ name: String?) {
         guard let name else { return }
-        cache[name] = nil
+        cache.removeObject(forKey: name as NSString)
+    }
+
+    /// ImageIO decodes straight to the target size — far cheaper in CPU and
+    /// memory than decoding the full bitmap and redrawing it scaled.
+    private static func downsampled(url: URL, maxPixelSize: Int) -> NSImage? {
+        let sourceOptions = [kCGImageSourceShouldCache: false] as CFDictionary
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, sourceOptions) else {
+            return nil
+        }
+        let thumbOptions = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixelSize
+        ] as CFDictionary
+        guard let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, thumbOptions) else {
+            return nil
+        }
+        return NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))
+    }
+}
+
+/// Caches file icons by path — `NSWorkspace.icon(forFile:)` hits the disk,
+/// and card bodies re-render often.
+@MainActor
+enum FileIconCache {
+    private static var cache: [String: NSImage] = [:]
+
+    static func icon(forPath path: String) -> NSImage {
+        if let cached = cache[path] { return cached }
+        let icon = NSWorkspace.shared.icon(forFile: path)
+        cache[path] = icon
+        return icon
     }
 }
 
