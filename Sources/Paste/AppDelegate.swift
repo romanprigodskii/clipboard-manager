@@ -585,7 +585,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
         p.isOpaque = false
         p.backgroundColor = .clear
         p.hasShadow = true
-        p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        // Mirrors the bar: joins the Space it opens on without riding along
+        // (and flashing) during a Space swipe.
+        p.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
         // Anchor to the bar's screen, not the mouse — the bar is keyboard-
         // driven, so the mouse may have drifted to another display.
         if let screen = panel?.screen ?? activeScreen {

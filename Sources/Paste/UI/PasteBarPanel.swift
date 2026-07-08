@@ -34,7 +34,12 @@ final class PasteBarPanel: NSPanel {
         // Three flags from three mutually-exclusive groups (Spaces / Exposé /
         // full-screen), so no conflict. .fullScreenAuxiliary is what lets the
         // panel appear over an app that is in full screen.
-        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+        // .moveToActiveSpace (not .canJoinAllSpaces): the panel joins the
+        // current Space each time it's ordered front, but does NOT travel
+        // during a Space swipe — with .canJoinAllSpaces it rode along onto
+        // the new desktop and flashed there before the space-change handler
+        // hid it.
+        collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary, .stationary]
         isMovable = false
         isReleasedWhenClosed = false
     }
