@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
 
     private var keyMonitor: Any?
     private var clickMonitor: Any?
+    private var escMonitor: Any?
     private var pruneTimer: Timer?
     private var signalSource: DispatchSourceSignal?
     private var pasteWorkItem: DispatchWorkItem?
@@ -62,6 +63,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
         }
         source.resume()
         signalSource = source
+
+        // The bar joins every Space (.canJoinAllSpaces), so switching desktops
+        // dragged it along with no way to dismiss it but Esc/click. Flipping
+        // Spaces means the user is done with the bar — close it.
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.activeSpaceDidChangeNotification,
+            object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.hideBar(restoreFocus: false) }
+        }
 
         // Ask for Accessibility access (needed to synthesize ⌘V) once, the
         // first time the app is run. The user can re-trigger it from the menu.
@@ -314,11 +324,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
             matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { [weak self] _ in
             MainActor.assumeIsolated { self?.hideBar(restoreFocus: false) }
         }
+
+        // Esc fallback: macOS can deny key status to a non-activating panel
+        // over some apps — keystrokes then go to the app underneath and the
+        // local monitor never sees them, so Esc "didn't close the bar". A
+        // global monitor still sees those keystrokes (with the Accessibility
+        // grant the app already requests; without it this is simply inert).
+        // It never fires for our own events, so no double handling when the
+        // panel *is* key.
+        guard escMonitor == nil else { return }
+        escMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard Int(event.keyCode) == kVK_Escape else { return }
+            MainActor.assumeIsolated { self?.hideBar(restoreFocus: false) }
+        }
     }
 
     private func removeDismissMonitor() {
         if let clickMonitor { NSEvent.removeMonitor(clickMonitor) }
         clickMonitor = nil
+        if let escMonitor { NSEvent.removeMonitor(escMonitor) }
+        escMonitor = nil
     }
 
     // MARK: - Keyboard handling
