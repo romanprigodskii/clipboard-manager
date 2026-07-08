@@ -78,6 +78,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
     }
 
     @objc private func requestAccessibility() {
+        // The bar/preview float above the modal-panel level; a dialog shown
+        // while they are open would be painted behind them.
+        hideBar(restoreFocus: false)
         if Permissions.ensureAccessibility(prompt: true) {
             NSApp.activate()
             let alert = NSAlert()
@@ -144,6 +147,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
     @objc private func quit() { NSApp.terminate(nil) }
 
     @objc private func showAbout() {
+        hideBar(restoreFocus: false)   // an alert must not open under the bar
         NSApp.activate()
         let alert = NSAlert()
         alert.messageText = "Paste"
@@ -180,23 +184,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
     }
 
     private func buildPanel() {
-        let panel = PasteBarPanel(contentRect: NSRect(x: 0, y: 0, width: 800, height: 332))
+        let panel = PasteBarPanel(contentRect:
+            NSRect(x: 0, y: 0, width: 800, height: PasteBarPanel.height))
         panel.contentViewController = NSHostingController(
             rootView: PasteBarView(store: store, ui: ui, actions: self))
         self.panel = panel
     }
 
+    /// The screen to present on: the one under the mouse — that's where the
+    /// user summoned the bar. `NSScreen.main` follows the key window, which
+    /// for a background accessory app is usually stale or the primary screen,
+    /// so on multi-monitor setups the bar opened on the wrong display.
+    private var activeScreen: NSScreen? {
+        let mouse = NSEvent.mouseLocation
+        return NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) }
+            ?? NSScreen.main ?? NSScreen.screens.first
+    }
+
     private func positionPanel() {
-        guard let panel else { return }
-        let screen = NSScreen.main ?? NSScreen.screens.first!
-        let visible = screen.visibleFrame
-        let height: CGFloat = 300
-        // Pin to the bottom of the visible area (above the Dock), full width.
-        let frame = NSRect(x: visible.minX,
-                           y: visible.minY,
-                           width: visible.width,
-                           height: height)
+        guard let panel, let screen = activeScreen else { return }
+        // Full frame width: visibleFrame is inset by a left/right Dock, which
+        // left the bar looking chopped off on that side (the panel floats
+        // above the Dock's window level, so nothing covers it). Keep sitting
+        // *above* a bottom Dock — visibleFrame.minY — so it stays reachable.
+        let frame = NSRect(x: screen.frame.minX,
+                           y: screen.visibleFrame.minY,
+                           width: screen.frame.width,
+                           height: PasteBarPanel.height)
+        // With an auto-hiding Dock its reveal strip sits under the bar, and at
+        // `.statusBar` level the Dock would slide up invisible *behind* the
+        // bar. Nothing pinned can chop the bar in that setup, so the lower
+        // `.floating` level (under the Dock) is safe there.
+        panel.level = dockAutoHides ? .floating : .statusBar
         panel.setFrame(frame, display: true)
+    }
+
+    private var dockAutoHides: Bool {
+        UserDefaults(suiteName: "com.apple.dock")?.bool(forKey: "autohide") ?? false
     }
 
     func showBar() {
@@ -513,15 +537,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
         let host = NSHostingController(rootView: PreviewView(item: item, store: store))
         let p = NSPanel(contentViewController: host)
         p.styleMask = [.borderless, .nonactivatingPanel]
-        p.level = .floating
+        // Same level as the bar: any lower and the preview would sit *under*
+        // the bar where the two overlap.
+        p.level = panel?.level ?? .statusBar
         p.isOpaque = false
         p.backgroundColor = .clear
         p.hasShadow = true
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        if let screen = NSScreen.main {
+        // Anchor to the bar's screen, not the mouse — the bar is keyboard-
+        // driven, so the mouse may have drifted to another display.
+        if let screen = panel?.screen ?? activeScreen {
             let size = NSSize(width: 560, height: 460)
-            let origin = NSPoint(x: screen.frame.midX - size.width / 2,
-                                 y: screen.frame.midY - size.height / 2)
+            let visible = screen.visibleFrame
+            let origin = NSPoint(x: visible.midX - size.width / 2,
+                                 y: visible.midY - size.height / 2)
             p.setFrame(NSRect(origin: origin, size: size), display: true)
         }
         p.orderFront(nil)

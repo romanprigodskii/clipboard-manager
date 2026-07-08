@@ -12,13 +12,21 @@ import AppKit
 /// the app activating — so it works over any frontmost app. The style mask must
 /// be set at construction; changing it afterwards does not update WindowServer.
 final class PasteBarPanel: NSPanel {
+    /// Header (40) + divider (1) + cards row with padding (260), plus a point
+    /// of slack. Must match what `PasteBarView` lays out, or the cards get
+    /// clipped at the bottom.
+    static let height: CGFloat = 302
+
     init(contentRect: NSRect) {
         super.init(contentRect: contentRect,
                    styleMask: [.borderless, .nonactivatingPanel],
                    backing: .buffered,
                    defer: false)
         isFloatingPanel = true
-        level = .floating
+        // Above the Dock's window level: the bar spans the full screen width,
+        // so with a left/right Dock a `.floating` panel had its edge painted
+        // over by the Dock (it looked chopped off).
+        level = .statusBar
         backgroundColor = .clear
         isOpaque = false
         hasShadow = true
