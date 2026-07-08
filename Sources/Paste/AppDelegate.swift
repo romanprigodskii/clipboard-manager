@@ -73,6 +73,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
             MainActor.assumeIsolated { self?.hideBar(restoreFocus: false) }
         }
 
+        // Likewise when another app takes over without a click: ⌘Tab to a
+        // chat and start typing, or open Mission Control (which activates the
+        // Dock) — the bar shouldn't linger over it. Our own (re)activation is
+        // ignored, e.g. around the paste flow's previousApp handoff.
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification,
+            object: nil, queue: .main) { [weak self] note in
+            MainActor.assumeIsolated {
+                guard let self, self.isBarVisible else { return }
+                let app = note.userInfo?[NSWorkspace.applicationUserInfoKey]
+                    as? NSRunningApplication
+                guard app?.bundleIdentifier != Bundle.main.bundleIdentifier else { return }
+                self.hideBar(restoreFocus: false)
+            }
+        }
+
         // Ask for Accessibility access (needed to synthesize ⌘V) once, the
         // first time the app is run. The user can re-trigger it from the menu.
         let promptedKey = "didPromptAccessibility"
