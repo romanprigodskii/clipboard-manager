@@ -33,6 +33,7 @@
 "bar.empty" = "Clipboard is empty";
 "bar.no_results" = "Nothing found";
 "bar.query" = "for query \"%@\"";
+"bar.delete_hint" = "delete";
 
 /* Context menu */
 "ctx.paste_into" = "Paste into %@";
@@ -43,7 +44,7 @@
 "ctx.pin" = "Pin";
 "ctx.unpin" = "Unpin";
 "ctx.preview" = "Preview";
-"ctx.delete" = "Delete";
+"ctx.delete" = "Delete  (⌫)";
 
 /* Settings view */
 "s.section.history" = "History";

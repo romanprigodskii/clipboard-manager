@@ -5,8 +5,6 @@ struct PasteBarView: View {
     @ObservedObject var ui: PasteUIState
     let actions: PasteActions
 
-    @State private var searchFocused = false
-
     var body: some View {
         let items = ui.filtered(store.items)
 
@@ -21,16 +19,12 @@ struct PasteBarView: View {
         }
         .background(VisualEffectBackground())
         .onAppear {
-            searchFocused = false
             ui.ensureValidSelection(items)
         }
         // Keep the selection valid if the list changes while the bar is open
         // (a background capture, a prune, or a bump that reorders items).
         .onChange(of: items.map(\.id)) { _, _ in
             ui.ensureValidSelection(items)
-        }
-        .onChange(of: ui.search) { _, newVal in
-            if newVal.isEmpty { searchFocused = false }
         }
     }
 
@@ -44,6 +38,7 @@ struct PasteBarView: View {
                 .frame(maxWidth: 380)
 
             HStack(spacing: 14) {
+                deleteHint
                 Spacer()
                 Button {
                     actions.newTextItem()
@@ -70,12 +65,36 @@ struct PasteBarView: View {
         .frame(height: 40)
     }
 
+    /// Reminder that ⌫ removes the highlighted card — shown only while the list
+    /// holds focus, i.e. exactly when the key does that (while typing a query
+    /// ⌫ edits the query instead).
+    @ViewBuilder
+    private var deleteHint: some View {
+        if ui.focus == .list, ui.selectedID != nil, !ui.filtered(store.items).isEmpty {
+            HStack(spacing: 4) {
+                Text("⌫")
+                    .font(.system(size: 11, weight: .semibold))
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 1)
+                    .background(
+                        RoundedRectangle(cornerRadius: 4, style: .continuous)
+                            .fill(Color.primary.opacity(0.08))
+                    )
+                Text(L("bar.delete_hint"))
+                    .font(.system(size: 11))
+            }
+            .foregroundStyle(.secondary)
+            .fixedSize()
+            .transition(.opacity)
+        }
+    }
+
     /// A search "field" that mirrors `ui.search`. Real keystrokes are captured
     /// globally by the app delegate (so a focusable TextField would double-up);
     /// this renders the query, a caret, a clear button and the result count.
     private var searchField: some View {
         let searching = !ui.search.isEmpty
-        let active = searching || searchFocused
+        let active = searching || ui.focus == .search
         return HStack(spacing: 7) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 12, weight: .semibold))
@@ -87,7 +106,9 @@ struct PasteBarView: View {
                     .foregroundStyle(searching ? Color.primary : Color.secondary)
                     .lineLimit(1)
                     .truncationMode(.head)   // keep the caret end visible
-                if active { BlinkingCaret() }
+                // The caret marks where the keystrokes go: it blinks only while
+                // the query has focus, so ⌫ editing vs. deleting is visible.
+                if ui.focus == .search { BlinkingCaret() }
             }
 
             if searching {
@@ -118,12 +139,12 @@ struct PasteBarView: View {
         )
         .animation(.easeOut(duration: 0.18), value: active)
         .contentShape(Capsule())
-        .onTapGesture { searchFocused = true }
+        .onTapGesture { ui.focus = .search }
     }
 
     private func clearSearch() {
         ui.search = ""
-        searchFocused = false
+        ui.focus = .list
         ui.ensureValidSelection(store.items)
     }
 
@@ -144,6 +165,9 @@ struct PasteBarView: View {
                                 actions.paste(item, asPlainText: false)
                             }
                             .onTapGesture(count: 1) {
+                                // Picking a card with the mouse is the same
+                                // intent as arrowing to it — ⌫ deletes next.
+                                ui.focus = .list
                                 ui.selectedID = item.id
                             }
                             .contextMenu { contextMenu(for: item) }

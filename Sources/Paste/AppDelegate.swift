@@ -261,6 +261,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
 
         store.prune()
         ui.search = ""
+        ui.focus = .list          // ⌫ deletes right away on a fresh open
         ui.selectFirst(ui.filtered(store.items))
         positionPanel()
 
@@ -381,15 +382,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
         case kVK_Escape:
             if !ui.search.isEmpty {
                 ui.search = ""
+                ui.focus = .list
                 ui.selectFirst(ui.filtered(store.items))
             } else { hideBar() }
             return true
 
         case kVK_LeftArrow:
+            ui.focus = .list        // arrows mean "I'm picking a card" — ⌫ now deletes
             ui.move(by: -1, in: items)
             return true
 
         case kVK_RightArrow:
+            ui.focus = .list
             ui.move(by: 1, in: items)
             return true
 
@@ -408,13 +412,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
             }
             return true
 
+        // ⌫ — delete the selected item. While the user is typing a query it
+        // edits the query instead (deleting a card mid-search would be a nasty
+        // surprise); ⌘⌫ deletes regardless of where the focus is.
         case kVK_Delete:
-            if cmd {
+            if cmd || ui.focus == .list {
                 if let item = ui.selectedItem(in: items) { delete(item) }
             } else if !ui.search.isEmpty {
                 ui.search.removeLast()
                 ui.selectFirst(ui.filtered(store.items))
             }
+            return true
+
+        // Forward delete (fn+⌫ on a laptop) never types, so it always deletes.
+        case kVK_ForwardDelete:
+            if let item = ui.selectedItem(in: items) { delete(item) }
             return true
 
         default:
@@ -447,9 +459,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
             }
         }
 
-        // Type-to-search.
+        // Type-to-search. Typing hands focus to the query field, so the next ⌫
+        // fixes a typo instead of deleting the card under the selection.
         if let chars = event.charactersIgnoringModifiers, chars.count == 1,
            let scalar = chars.unicodeScalars.first, scalar.value >= 32 {
+            ui.focus = .search
             ui.search.append(chars)
             ui.selectFirst(ui.filtered(store.items))
             return true
@@ -544,8 +558,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
     }
 
     func delete(_ item: ClipboardItem) {
+        // Remember where it sat so the selection lands on the neighbour that
+        // takes its place — otherwise every ⌫ would bounce back to card #1.
+        let index = ui.filtered(store.items).firstIndex { $0.id == item.id }
         store.delete(item)
-        ui.ensureValidSelection(ui.filtered(store.items))
+        let remaining = ui.filtered(store.items)
+        if let index {
+            ui.selectAfterRemoval(at: index, in: remaining)
+        } else {
+            ui.ensureValidSelection(remaining)
+        }
     }
 
     func togglePin(_ item: ClipboardItem) {

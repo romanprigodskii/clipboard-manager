@@ -12,6 +12,7 @@ A native macOS clipboard manager built with Swift and SwiftUI. Keeps your copy h
 - Captures **Text · Link · Image · File** items automatically, with source app icon and timestamp
 - **Click the search field** or just start typing to filter your history
 - Navigate with **← →**, select with **click**, paste with **Enter** or **double-click**
+- **⌫** — delete the highlighted item (while typing a query ⌫ edits the query; **⌘⌫** always deletes)
 - **Shift+Enter** — paste as plain text (strips formatting)
 - **⌘1…⌘9** — paste item by number
 - **Space** — full-size preview
@@ -69,4 +70,5 @@ A prompt appears on first launch. Without it the panel still works — the chose
 | ⌘C | Copy to clipboard |
 | ⌘E | Edit item |
 | ⌘R | Rename item |
-| ⌘⌫ | Delete item |
+| ⌫ | Delete highlighted item (edits the query while searching) |
+| ⌘⌫ / fn⌫ | Delete item, search or not |

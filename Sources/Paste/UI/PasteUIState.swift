@@ -5,8 +5,18 @@ import SwiftUI
 /// the list reorders — e.g. when a used item is bumped to the top.
 @MainActor
 final class PasteUIState: ObservableObject {
+    /// Where keystrokes that mean two different things go. ⌫ deletes the
+    /// selected card while the list has focus, and edits the query while the
+    /// user is typing a search — so erasing a typo never wipes an item.
+    /// Typing a character focuses the search; an arrow key focuses the list.
+    enum Focus {
+        case list
+        case search
+    }
+
     @Published var search: String = ""
     @Published var selectedID: UUID?
+    @Published var focus: Focus = .list
 
     // The bar recomputes the filtered list several times per keystroke (view
     // body, result count, key handling) — memoize so each query scans once.
@@ -80,5 +90,13 @@ final class PasteUIState: ObservableObject {
         guard !items.isEmpty else { return }
         let next = min(max(0, selectedIndex(in: items) + delta), items.count - 1)
         selectedID = items[next].id
+    }
+
+    /// Selection after the item at `index` was removed: the card that slid into
+    /// its place (or the new last one). Keeps a held-down ⌫ deleting straight
+    /// down the row instead of jumping back to the first card every time.
+    func selectAfterRemoval(at index: Int, in items: [ClipboardItem]) {
+        guard !items.isEmpty else { selectedID = nil; return }
+        selectedID = items[min(max(0, index), items.count - 1)].id
     }
 }
