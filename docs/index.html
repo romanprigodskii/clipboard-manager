@@ -105,7 +105,8 @@
     position: relative; border-radius: 20px; overflow: hidden;
     box-shadow: var(--shadow); border: 1px solid var(--line);
     background: linear-gradient(150deg, #ffd9a8, #ff9d7a 42%, #b98af0 78%, #7ab8f5);
-    aspect-ratio: 16 / 10; min-height: 300px;
+    aspect-ratio: 16 / 9; min-height: 300px;
+    text-align: left;   /* the hero centres its text; cards must not inherit that */
   }
   .mock .win {
     position: absolute; left: 6%; top: 9%; width: 62%; height: 46%;
@@ -120,6 +121,8 @@
   .win .dots i:nth-child(3) { background: #28c840; }
   .win .line { height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--text) 14%, transparent); margin-bottom: 9px; }
   .win .line.s { width: 55%; } .win .line.m { width: 78%; } .win .line.l { width: 92%; }
+  .win .typing { display: flex; align-items: center; gap: 5px; }
+  .win .typing .line { width: 34%; margin: 0; }
   .win .caret { display: inline-block; width: 2px; height: 13px; background: var(--brand); vertical-align: -2px; animation: blink 1.1s steps(1) infinite; }
   @keyframes blink { 50% { opacity: 0; } }
 
@@ -152,7 +155,7 @@
   .card .head { padding: 6px 8px; color: #fff; }
   .card .head b { display: block; font-size: 9.5px; font-weight: 650; }
   .card .head span { font-size: 8px; opacity: .85; }
-  .card .body { flex: 1; padding: 7px 8px; overflow: hidden; line-height: 1.45; }
+  .card .body { flex: 1; padding: 7px 8px; overflow: hidden; line-height: 1.45; overflow-wrap: anywhere; }
   .card .foot { display: flex; justify-content: space-between; padding: 5px 8px; font-size: 8px; color: var(--text-dim); border-top: 1px solid var(--line); }
   .card.sel { outline: 2.5px solid var(--brand-2); outline-offset: -1px; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
   .k-text  { background: #7d828c; }
@@ -272,7 +275,7 @@
         <div class="dots"><i></i><i></i><i></i></div>
         <div class="line l"></div><div class="line m"></div><div class="line s"></div>
         <div class="line l"></div><div class="line m"></div>
-        <div class="line s" style="width:34%"></div><span class="caret"></span>
+        <div class="typing"><div class="line"></div><span class="caret"></span></div>
       </div>
 
       <div class="bar">
