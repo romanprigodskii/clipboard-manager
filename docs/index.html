@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clipwell — clipboard history for macOS</title>
+<meta name="description" content="Clipwell is a small, native clipboard manager for macOS. Press ⌘⇧V and everything you copied slides up from the bottom of the screen. Free and open source.">
+<meta property="og:title" content="Clipwell — clipboard history for macOS">
+<meta property="og:description" content="Everything you copied, one keystroke away. Native, free, open source, and entirely local.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2312B5A3'/%3E%3Crect x='26' y='17' width='19' height='24' rx='4' fill='%23fff'/%3E%3Crect x='19' y='23' width='19' height='24' rx='4' fill='%2312B5A3' stroke='%23fff' stroke-width='2.5'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --brand: #0f9e8d;
+    --brand-2: #12b5a3;
+    --bg: #ffffff;
+    --bg-soft: #f4f6f7;
+    --bg-card: #ffffff;
+    --text: #14171a;
+    --text-dim: #5b6470;
+    --line: rgba(20, 23, 26, .1);
+    --shadow: 0 18px 50px rgba(16, 24, 32, .12);
+    --radius: 16px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --brand: #2ad0bb;
+      --brand-2: #18c2ae;
+      --bg: #0e1113;
+      --bg-soft: #14181b;
+      --bg-card: #171c1f;
+      --text: #eef2f3;
+      --text-dim: #9aa5ae;
+      --line: rgba(255, 255, 255, .12);
+      --shadow: 0 18px 50px rgba(0, 0, 0, .5);
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 17px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; }
+  .wrap { width: min(1080px, 92vw); margin: 0 auto; }
+
+  /* ---------- nav ---------- */
+  header {
+    position: sticky; top: 0; z-index: 20;
+    backdrop-filter: saturate(180%) blur(14px);
+    -webkit-backdrop-filter: saturate(180%) blur(14px);
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    border-bottom: 1px solid var(--line);
+  }
+  nav { display: flex; align-items: center; gap: 26px; height: 62px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 18px; text-decoration: none; letter-spacing: -.01em; }
+  .brand svg { width: 28px; height: 28px; border-radius: 8px; display: block; }
+  nav .links { display: flex; gap: 22px; margin-left: auto; font-size: 15px; color: var(--text-dim); }
+  nav .links a { text-decoration: none; }
+  nav .links a:hover { color: var(--text); }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 11px 20px; border-radius: 999px; border: 0;
+    background: var(--brand); color: #fff; font-weight: 600; font-size: 15px;
+    text-decoration: none; cursor: pointer; white-space: nowrap;
+    transition: transform .12s ease, filter .12s ease;
+  }
+  .btn:hover { filter: brightness(1.07); transform: translateY(-1px); }
+  .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  .btn.small { padding: 8px 16px; font-size: 14px; }
+  nav .btn { margin-left: 4px; }
+  @media (max-width: 760px) { nav .links { display: none; } }
+
+  /* ---------- hero ---------- */
+  .hero { padding: 74px 0 20px; text-align: center; }
+  h1 {
+    font-size: clamp(34px, 5.6vw, 62px); line-height: 1.06; letter-spacing: -.03em;
+    margin: 0 0 20px; font-weight: 700;
+  }
+  h1 .accent { color: var(--brand); }
+  .lede { font-size: clamp(17px, 2.1vw, 21px); color: var(--text-dim); max-width: 640px; margin: 0 auto 30px; }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center; }
+  .meta { margin-top: 18px; font-size: 14px; color: var(--text-dim); }
+  .meta span + span::before { content: "·"; margin: 0 9px; opacity: .6; }
+
+  .cmd {
+    display: inline-flex; align-items: center; gap: 12px;
+    font: 14px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: var(--bg-soft); border: 1px solid var(--line);
+    padding: 11px 12px 11px 16px; border-radius: 999px; color: var(--text);
+  }
+  .cmd button {
+    border: 0; background: transparent; color: var(--text-dim); cursor: pointer;
+    font: inherit; padding: 4px 8px; border-radius: 999px;
+  }
+  .cmd button:hover { background: var(--line); color: var(--text); }
+
+  /* ---------- app mockup ---------- */
+  .mock-outer { margin: 46px auto 0; max-width: 980px; }
+  .mock {
+    position: relative; border-radius: 20px; overflow: hidden;
+    box-shadow: var(--shadow); border: 1px solid var(--line);
+    background: linear-gradient(150deg, #ffd9a8, #ff9d7a 42%, #b98af0 78%, #7ab8f5);
+    aspect-ratio: 16 / 10; min-height: 300px;
+  }
+  .mock .win {
+    position: absolute; left: 6%; top: 9%; width: 62%; height: 46%;
+    background: color-mix(in srgb, #ffffff 88%, transparent);
+    border-radius: 12px; box-shadow: 0 14px 34px rgba(0,0,0,.18);
+    padding: 12px 14px; overflow: hidden;
+  }
+  @media (prefers-color-scheme: dark) { .mock .win { background: color-mix(in srgb, #1c2226 92%, transparent); } }
+  .win .dots { display: flex; gap: 6px; margin-bottom: 12px; }
+  .win .dots i { width: 9px; height: 9px; border-radius: 50%; background: #ff5f57; display: block; }
+  .win .dots i:nth-child(2) { background: #febc2e; }
+  .win .dots i:nth-child(3) { background: #28c840; }
+  .win .line { height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--text) 14%, transparent); margin-bottom: 9px; }
+  .win .line.s { width: 55%; } .win .line.m { width: 78%; } .win .line.l { width: 92%; }
+  .win .caret { display: inline-block; width: 2px; height: 13px; background: var(--brand); vertical-align: -2px; animation: blink 1.1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* the bar itself */
+  .bar {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    background: rgba(30, 34, 37, .72);
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    border-top: 1px solid rgba(255,255,255,.14);
+    padding-bottom: 12px; color: #fff;
+  }
+  .bar-head { display: flex; align-items: center; height: 38px; padding: 0 14px; position: relative; }
+  .bar-hint { display: flex; align-items: center; gap: 6px; font-size: 11px; color: rgba(255,255,255,.62); }
+  .bar-hint kbd { background: rgba(255,255,255,.16); border-radius: 4px; padding: 1px 5px; font: 11px/1.5 inherit; }
+  .bar-search {
+    position: absolute; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 7px;
+    background: rgba(255,255,255,.13); border-radius: 999px;
+    padding: 5px 14px; font-size: 12px; color: rgba(255,255,255,.72); min-width: 200px;
+  }
+  .bar-tools { margin-left: auto; display: flex; gap: 12px; color: rgba(255,255,255,.6); font-size: 13px; }
+  .cards { display: flex; gap: 10px; padding: 0 14px; overflow: hidden; }
+  .card {
+    flex: 0 0 132px; height: 148px; border-radius: 9px; overflow: hidden;
+    background: #fff; color: #14171a; display: flex; flex-direction: column;
+    box-shadow: 0 3px 10px rgba(0,0,0,.25); font-size: 9px;
+  }
+  @media (prefers-color-scheme: dark) { .card { background: #20262a; color: #e9eef0; } }
+  .card .head { padding: 6px 8px; color: #fff; }
+  .card .head b { display: block; font-size: 9.5px; font-weight: 650; }
+  .card .head span { font-size: 8px; opacity: .85; }
+  .card .body { flex: 1; padding: 7px 8px; overflow: hidden; line-height: 1.45; }
+  .card .foot { display: flex; justify-content: space-between; padding: 5px 8px; font-size: 8px; color: var(--text-dim); border-top: 1px solid var(--line); }
+  .card.sel { outline: 2.5px solid var(--brand-2); outline-offset: -1px; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+  .k-text  { background: #7d828c; }
+  .k-link  { background: #ed4f45; }
+  .k-image { background: #8c66d9; }
+  .k-file  { background: #458cf7; }
+  .k-color { background: #33a68c; }
+  .swatch { height: 46px; border-radius: 5px; background: linear-gradient(135deg, #18c2ae, #0aa493); margin-bottom: 5px; }
+  .shot { height: 62px; border-radius: 5px; background: linear-gradient(140deg, #f8b26a, #e9615a 60%, #8f6ae0); }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 8.5px; }
+  @media (max-width: 620px) { .mock { aspect-ratio: 4 / 3; } .card { flex-basis: 112px; height: 132px; } }
+
+  /* ---------- sections ---------- */
+  section { padding: 78px 0; }
+  section.soft { background: var(--bg-soft); border-block: 1px solid var(--line); }
+  h2 { font-size: clamp(26px, 3.4vw, 38px); letter-spacing: -.02em; margin: 0 0 12px; font-weight: 700; }
+  .sub { color: var(--text-dim); margin: 0 0 40px; font-size: 17px; max-width: 620px; }
+  .center { text-align: center; }
+  .center .sub { margin-inline: auto; }
+
+  .grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+  .feature {
+    background: var(--bg-card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 22px 22px 24px;
+  }
+  .feature .ico {
+    width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center;
+    background: color-mix(in srgb, var(--brand) 14%, transparent); color: var(--brand);
+    font-size: 18px; margin-bottom: 14px;
+  }
+  .feature h3 { margin: 0 0 6px; font-size: 17px; letter-spacing: -.01em; }
+  .feature p { margin: 0; color: var(--text-dim); font-size: 15px; }
+
+  /* keys */
+  kbd {
+    display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 13px;
+    background: var(--bg-card); border: 1px solid var(--line);
+    box-shadow: 0 1px 0 var(--line); font-family: inherit; white-space: nowrap;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  table td { padding: 11px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table td:first-child { width: 190px; white-space: nowrap; }
+  table tr:last-child td { border-bottom: 0; }
+  .cols { display: grid; gap: 8px 46px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); align-items: start; }
+
+  /* install */
+  .install { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .panel { background: var(--bg-card); border: 1px solid var(--line); border-radius: var(--radius); padding: 26px; }
+  .panel h3 { margin: 0 0 4px; font-size: 19px; }
+  .panel .tag { font-size: 13px; color: var(--brand); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+  .panel ol { margin: 14px 0 0; padding-left: 20px; color: var(--text-dim); font-size: 15px; }
+  .panel ol li { margin-bottom: 9px; }
+  .panel code, .inline-code {
+    font: 13.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: var(--bg-soft); border: 1px solid var(--line); border-radius: 7px; padding: 2px 7px;
+  }
+  section.soft .panel code, section.soft .inline-code { background: var(--bg); }
+  .note {
+    margin-top: 26px; border-radius: var(--radius); padding: 18px 20px; font-size: 15px;
+    background: color-mix(in srgb, #f5a623 12%, transparent);
+    border: 1px solid color-mix(in srgb, #f5a623 32%, transparent); color: var(--text);
+  }
+  .note b { font-weight: 650; }
+
+  details { border-bottom: 1px solid var(--line); padding: 16px 2px; }
+  details summary { cursor: pointer; font-weight: 600; font-size: 17px; list-style: none; display: flex; justify-content: space-between; gap: 20px; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::after { content: "+"; color: var(--text-dim); font-weight: 400; }
+  details[open] summary::after { content: "–"; }
+  details p { color: var(--text-dim); margin: 12px 0 2px; font-size: 15.5px; }
+
+  footer { padding: 46px 0 60px; color: var(--text-dim); font-size: 14px; border-top: 1px solid var(--line); }
+  footer .row { display: flex; flex-wrap: wrap; gap: 14px 26px; align-items: center; }
+  footer a { text-decoration: none; }
+  footer a:hover { color: var(--text); }
+  footer .disclaimer { margin-top: 18px; font-size: 13px; opacity: .8; max-width: 660px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="#top">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#12b5a3"/><rect x="26" y="17" width="19" height="24" rx="4" fill="#fff"/><rect x="19" y="23" width="19" height="24" rx="4" fill="#12b5a3" stroke="#fff" stroke-width="2.5"/></svg>
+        Clipwell
+      </a>
+      <div class="links">
+        <a href="#features">Features</a>
+        <a href="#shortcuts">Shortcuts</a>
+        <a href="#install">Install</a>
+        <a href="https://github.com/romanprigodskii/clipwell">GitHub</a>
+      </div>
+      <a class="btn small" href="https://github.com/romanprigodskii/clipwell/releases/latest/download/Clipwell-Installer.dmg">Download</a>
+    </nav>
+  </div>
+</header>
+
+<div id="top"></div>
+
+<div class="wrap hero">
+  <h1>Everything you copied,<br><span class="accent">one keystroke away</span></h1>
+  <p class="lede">
+    Clipwell keeps the history of your Mac's clipboard. Press ⌘⇧V and the last few hundred
+    things you copied slide up from the bottom of the screen — text, links, images, files.
+    Pick one and it pastes straight back into whatever you were doing.
+  </p>
+  <div class="cta-row">
+    <a class="btn" href="https://github.com/romanprigodskii/clipwell/releases/latest/download/Clipwell-Installer.dmg">Download for macOS</a>
+    <span class="cmd"><span id="brewcmd">brew install --cask romanprigodskii/tap/clipwell</span><button type="button" onclick="copyBrew(this)">Copy</button></span>
+  </div>
+  <p class="meta"><span>Free &amp; open source</span><span>macOS 14+</span><span>No account, no sync, no telemetry</span></p>
+
+  <div class="mock-outer">
+    <div class="mock">
+      <div class="win">
+        <div class="dots"><i></i><i></i><i></i></div>
+        <div class="line l"></div><div class="line m"></div><div class="line s"></div>
+        <div class="line l"></div><div class="line m"></div>
+        <div class="line s" style="width:34%"></div><span class="caret"></span>
+      </div>
+
+      <div class="bar">
+        <div class="bar-head">
+          <span class="bar-hint"><kbd>⌫</kbd> delete</span>
+          <span class="bar-search">⌕ Clipboard</span>
+          <span class="bar-tools">＋ ⚙</span>
+        </div>
+        <div class="cards">
+          <article class="card">
+            <div class="head k-link"><b>Link</b><span>2 minutes ago</span></div>
+            <div class="body">figma.com/file/9Kd2/onboarding-v4</div>
+            <div class="foot"><span>figma.com</span><span>1</span></div>
+          </article>
+          <article class="card sel">
+            <div class="head k-text"><b>Text</b><span>5 minutes ago</span></div>
+            <div class="body mono">npm run build -- --watch --sourcemap</div>
+            <div class="foot"><span>36 characters</span><span>2</span></div>
+          </article>
+          <article class="card">
+            <div class="head k-image"><b>Image</b><span>12 minutes ago</span></div>
+            <div class="body"><div class="shot"></div></div>
+            <div class="foot"><span>Image</span><span>3</span></div>
+          </article>
+          <article class="card">
+            <div class="head k-text"><b>Address</b><span>1 hour ago</span></div>
+            <div class="body">Tallinn, Narva mnt 5, 10117 — meeting point for Friday</div>
+            <div class="foot"><span>54 characters</span><span>4</span></div>
+          </article>
+          <article class="card">
+            <div class="head k-color"><b>Color</b><span>2 hours ago</span></div>
+            <div class="body"><div class="swatch"></div><span class="mono">#18C2AE</span></div>
+            <div class="foot"><span>7 characters</span><span>5</span></div>
+          </article>
+          <article class="card">
+            <div class="head k-file"><b>File</b><span>yesterday</span></div>
+            <div class="body">website-backup.zip</div>
+            <div class="foot"><span>Documents</span><span>6</span></div>
+          </article>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section id="features" class="soft">
+  <div class="wrap">
+    <h2>Small app, whole clipboard</h2>
+    <p class="sub">Native Swift and SwiftUI. It sits in the menu bar, weighs about a megabyte, and does one job.</p>
+    <div class="grid">
+      <div class="feature">
+        <div class="ico">⌘</div>
+        <h3>One hotkey</h3>
+        <p>⌘⇧V opens the bar over whatever app you're in — including full-screen apps and browsers.</p>
+      </div>
+      <div class="feature">
+        <div class="ico">⌕</div>
+        <h3>Type to search</h3>
+        <p>Start typing and the history filters instantly: contents, custom names, file paths, even the app it came from.</p>
+      </div>
+      <div class="feature">
+        <div class="ico">↵</div>
+        <h3>It pastes for you</h3>
+        <p>Enter drops the item into the app you came from. Shift+Enter pastes as plain text, stripping the formatting.</p>
+      </div>
+      <div class="feature">
+        <div class="ico">⌫</div>
+        <h3>Delete with Backspace</h3>
+        <p>Arrow to an entry and hit ⌫ — gone. Keep pressing to clear a run of them. While you're typing a query, ⌫ edits the query instead.</p>
+      </div>
+      <div class="feature">
+        <div class="ico">📌</div>
+        <h3>Pin and rename</h3>
+        <p>Pin the snippets you reuse to keep them at the front, give them readable names, and edit their text in place.</p>
+      </div>
+      <div class="feature">
+        <div class="ico">🔒</div>
+        <h3>Passwords stay out</h3>
+        <p>Content marked concealed or transient — 1Password, Bitwarden, Keychain — is never captured or written to disk.</p>
+      </div>
+      <div class="feature">
+        <div class="ico">🖼</div>
+        <h3>Not just text</h3>
+        <p>Images, files, links and colors get their own cards with thumbnails, source app icons and timestamps. Space for a full preview.</p>
+      </div>
+      <div class="feature">
+        <div class="ico">⏱</div>
+        <h3>Your retention rules</h3>
+        <p>Keep history for a day, a week, or forever, and cap how many items are stored. Old entries prune themselves.</p>
+      </div>
+      <div class="feature">
+        <div class="ico">🌐</div>
+        <h3>English and Russian</h3>
+        <p>The interface follows your system language. No other strings, no ads, no upsell screens.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="shortcuts">
+  <div class="wrap">
+    <h2>Keyboard first</h2>
+    <p class="sub">The bar is built to be driven without the mouse — though clicking works everywhere too.</p>
+    <div class="cols">
+      <table>
+        <tr><td><kbd>⌘⇧V</kbd></td><td>Open or close the bar</td></tr>
+        <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Move between cards</td></tr>
+        <tr><td><kbd>Enter</kbd></td><td>Paste the highlighted item</td></tr>
+        <tr><td><kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>Paste as plain text</td></tr>
+        <tr><td><kbd>⌫</kbd></td><td>Delete the highlighted item</td></tr>
+        <tr><td><kbd>⌘</kbd>+<kbd>⌫</kbd></td><td>Delete even while searching</td></tr>
+        <tr><td><kbd>Space</kbd></td><td>Full-size preview</td></tr>
+      </table>
+      <table>
+        <tr><td><kbd>⌘1</kbd>…<kbd>⌘9</kbd></td><td>Paste by position</td></tr>
+        <tr><td><kbd>Esc</kbd></td><td>Clear the search, then close</td></tr>
+        <tr><td><kbd>⌘C</kbd></td><td>Copy to the clipboard without pasting</td></tr>
+        <tr><td><kbd>⌘E</kbd></td><td>Edit the item's text</td></tr>
+        <tr><td><kbd>⌘R</kbd></td><td>Rename the item</td></tr>
+        <tr><td><kbd>⌘N</kbd></td><td>New text item</td></tr>
+        <tr><td><kbd>⌘,</kbd></td><td>Settings</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="install" class="soft">
+  <div class="wrap">
+    <h2>Install it</h2>
+    <p class="sub">Two ways, both free. Requires macOS 14 Sonoma or newer.</p>
+    <div class="install">
+      <div class="panel">
+        <div class="tag">Homebrew</div>
+        <h3>One command</h3>
+        <p style="color:var(--text-dim);font-size:15px;margin:8px 0 0">Nothing to click, nothing to drag — Homebrew handles the download and the security flag for you.</p>
+        <ol style="list-style:none;padding:0;margin-top:16px">
+          <li><code>brew install --cask romanprigodskii/tap/clipwell</code></li>
+        </ol>
+        <p style="color:var(--text-dim);font-size:15px;margin-top:14px">Update later with <span class="inline-code">brew upgrade --cask clipwell</span>.</p>
+      </div>
+      <div class="panel">
+        <div class="tag">Direct download</div>
+        <h3>Disk image</h3>
+        <ol>
+          <li><a href="https://github.com/romanprigodskii/clipwell/releases/latest/download/Clipwell-Installer.dmg">Download Clipwell-Installer.dmg</a> and open it.</li>
+          <li>Right-click <b>Install Clipwell.command</b> → <b>Open</b> → <b>Open</b>. It copies the app to your Applications folder and launches it.</li>
+          <li>Allow automatic pasting: System Settings → Privacy &amp; Security → Accessibility → enable <b>Clipwell</b>.</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="note" id="gatekeeper-note">
+      <b>Why does macOS say the developer can't be verified?</b><br>
+      Because this build isn't notarized by Apple yet — that requires a paid developer account, which is
+      being sorted out. The right-click → Open step above is the standard macOS way to run an app that
+      hasn't been through that process; it only has to be done once. Homebrew skips the prompt entirely.
+      Nothing about the app is hidden: the whole source is
+      <a href="https://github.com/romanprigodskii/clipwell">on GitHub</a> and you can build it yourself.
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Your clipboard never leaves the Mac</h2>
+    <p class="sub">
+      Clipwell has no server, no account and no analytics. History lives in
+      <span class="inline-code">~/Library/Application&nbsp;Support/Clipwell/</span> and goes nowhere else.
+      There is no sync, and that's deliberate: the fastest way to keep clipboard data private is not to move it.
+    </p>
+
+    <div style="margin-top:34px">
+      <details>
+        <summary>Is it really free?</summary>
+        <p>Yes — MIT licensed, no paid tier, no trial. Source and releases are on GitHub.</p>
+      </details>
+      <details>
+        <summary>Does it sync with my iPhone?</summary>
+        <p>No. It's a Mac-only app and stores everything locally. macOS Universal Clipboard keeps working alongside it as usual.</p>
+      </details>
+      <details>
+        <summary>Will it store my passwords?</summary>
+        <p>No. Password managers mark what they put on the clipboard as concealed or transient, and Clipwell skips those items entirely — they never reach memory or disk.</p>
+      </details>
+      <details>
+        <summary>Why does it want Accessibility access?</summary>
+        <p>Only to press ⌘V for you in the app you were working in. Deny it and everything else still works — the item lands on the clipboard and you paste it yourself.</p>
+      </details>
+      <details>
+        <summary>How much does it store?</summary>
+        <p>200 items by default, kept for a week — both adjustable in Settings, up to 2000 items and "keep forever". Pinned items are never pruned.</p>
+      </details>
+      <details>
+        <summary>How do I uninstall it?</summary>
+        <p>Quit from the menu bar icon, drag <b>Clipwell.app</b> to the Trash, and delete <span class="inline-code">~/Library/Application Support/Clipwell</span> if you want the history gone too. Homebrew users: <span class="inline-code">brew uninstall --cask clipwell</span>.</p>
+      </details>
+      <details>
+        <summary>I used this when it was called Paste — do I lose my history?</summary>
+        <p>No. The first launch after the rename moves the old <span class="inline-code">~/Library/Application Support/Paste</span> folder across, keeping every item and setting.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="soft center">
+  <div class="wrap">
+    <h2>Try it — it's one command</h2>
+    <p class="sub">Or one download. Uninstalling is just as quick if it isn't for you.</p>
+    <div class="cta-row">
+      <a class="btn" href="https://github.com/romanprigodskii/clipwell/releases/latest/download/Clipwell-Installer.dmg">Download for macOS</a>
+      <a class="btn ghost" href="https://github.com/romanprigodskii/clipwell">View the source</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="row">
+      <a class="brand" href="#top" style="font-size:16px">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#12b5a3"/><rect x="26" y="17" width="19" height="24" rx="4" fill="#fff"/><rect x="19" y="23" width="19" height="24" rx="4" fill="#12b5a3" stroke="#fff" stroke-width="2.5"/></svg>
+        Clipwell
+      </a>
+      <a href="https://github.com/romanprigodskii/clipwell">GitHub</a>
+      <a href="https://github.com/romanprigodskii/clipwell/releases">Releases</a>
+      <a href="https://github.com/romanprigodskii/clipwell/issues">Report a bug</a>
+      <span style="margin-left:auto">MIT licensed · © 2026</span>
+    </div>
+    <p class="disclaimer">
+      An independent open-source project by Roman Prigodskii, written from scratch in Swift.
+      Not affiliated with, sponsored by, or endorsed by any other clipboard application or its developers.
+    </p>
+  </div>
+</footer>
+
+<script>
+  function copyBrew(btn) {
+    const text = document.getElementById('brewcmd').textContent.trim();
+    navigator.clipboard.writeText(text).then(() => {
+      const old = btn.textContent;
+      btn.textContent = 'Copied';
+      setTimeout(() => { btn.textContent = old; }, 1400);
+    });
+  }
+</script>
+</body>
+</html>

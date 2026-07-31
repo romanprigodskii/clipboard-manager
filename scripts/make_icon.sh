@@ -1,12 +1,12 @@
 #!/bin/bash
-# Renders Resources/AppIcon.svg into Resources/Paste.icns using QuickLook
+# Renders Resources/AppIcon.svg into Resources/Clipwell.icns using QuickLook
 # (qlmanage) + iconutil. Each size is rendered straight from the SVG for
 # crisp results at every scale.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 SVG="Resources/AppIcon.svg"
-ICNS="Resources/Paste.icns"
+ICNS="Resources/Clipwell.icns"
 
 # Skip if the icns is already up to date.
 if [ -f "$ICNS" ] && [ "$ICNS" -nt "$SVG" ]; then
@@ -15,7 +15,7 @@ if [ -f "$ICNS" ] && [ "$ICNS" -nt "$SVG" ]; then
 fi
 
 TMP="$(mktemp -d)"
-ICONSET="$TMP/Paste.iconset"
+ICONSET="$TMP/Clipwell.iconset"
 mkdir -p "$ICONSET"
 
 render() { # size  outfile

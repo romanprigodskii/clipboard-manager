@@ -1,23 +1,30 @@
 #!/bin/bash
-# Builds Paste and wraps the executable into a proper .app bundle.
+# Builds Clipwell and wraps the executable into a proper .app bundle.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
 CONFIG="${1:-release}"
-echo "==> swift build -c $CONFIG"
-swift build -c "$CONFIG"
 
-BIN="$(swift build -c "$CONFIG" --show-bin-path)/Paste"
-APP="build/Paste.app"
+# Release builds ship to other people's Macs, so they are universal — an
+# arm64-only binary simply refuses to launch on an Intel Mac. Debug builds stay
+# native for a fast edit-run loop.
+ARCH_FLAGS=()
+[ "$CONFIG" = "release" ] && ARCH_FLAGS=(--arch arm64 --arch x86_64)
+
+echo "==> swift build -c $CONFIG ${ARCH_FLAGS[*]}"
+swift build -c "$CONFIG" "${ARCH_FLAGS[@]}"
+
+BIN="$(swift build -c "$CONFIG" "${ARCH_FLAGS[@]}" --show-bin-path)/Clipwell"
+APP="build/Clipwell.app"
 
 # Build the app icon from the SVG (no-op if already current).
 ./scripts/make_icon.sh
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN" "$APP/Contents/MacOS/Paste"
-[ -f Resources/Paste.icns ] && cp Resources/Paste.icns "$APP/Contents/Resources/Paste.icns"
+cp "$BIN" "$APP/Contents/MacOS/Clipwell"
+[ -f Resources/Clipwell.icns ] && cp Resources/Clipwell.icns "$APP/Contents/Resources/Clipwell.icns"
 
 # Copy localization bundles
 for lproj in Resources/*.lproj; do
@@ -30,19 +37,19 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key>
-    <string>Paste</string>
+    <string>Clipwell</string>
     <key>CFBundleDisplayName</key>
-    <string>Paste</string>
+    <string>Clipwell</string>
     <key>CFBundleExecutable</key>
-    <string>Paste</string>
+    <string>Clipwell</string>
     <key>CFBundleIconFile</key>
-    <string>Paste</string>
+    <string>Clipwell</string>
     <key>CFBundleIdentifier</key>
-    <string>com.paste.clipboard</string>
+    <string>io.github.romanprigodskii.clipwell</string>
     <key>CFBundleVersion</key>
-    <string>6</string>
+    <string>7</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.2.3</string>
+    <string>2.0.0</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>LSMinimumSystemVersion</key>
@@ -64,14 +71,26 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 </plist>
 PLIST
 
-# Prefer a real signing identity so the TCC (Accessibility) grant survives
-# rebuilds — TCC keys on the signature's designated requirement, not the
-# per-build hash. Falls back to ad-hoc if no identity exists.
-SIGN_ID="$(security find-identity -v -p codesigning 2>/dev/null \
-  | awk '/Apple Development|Developer ID Application|Apple Distribution/{print $2; exit}')"
-if [ -n "$SIGN_ID" ]; then
-    echo "==> codesign with $SIGN_ID"
-    codesign --force --sign "$SIGN_ID" "$APP" || codesign --force --sign - "$APP"
+# Signing. A "Developer ID Application" certificate is what public downloads
+# need: it is the only identity Apple will notarize, and notarization is what
+# removes the "unidentified developer" warning for everyone else. It also
+# requires the hardened runtime, hence --options runtime.
+#
+# Without it we fall back to a local Apple Development identity (fine for this
+# machine: TCC keys the Accessibility grant on the signature, so the grant
+# survives rebuilds) and finally to ad-hoc.
+DEV_ID="$(security find-identity -v -p codesigning 2>/dev/null \
+  | awk '/Developer ID Application/{print $2; exit}')"
+LOCAL_ID="$(security find-identity -v -p codesigning 2>/dev/null \
+  | awk '/Apple Development|Apple Distribution/{print $2; exit}')"
+
+if [ -n "$DEV_ID" ]; then
+    echo "==> codesign with Developer ID $DEV_ID (hardened runtime)"
+    codesign --force --options runtime --timestamp --sign "$DEV_ID" "$APP"
+    echo "==> next: ./scripts/notarize.sh   (removes the Gatekeeper warning)"
+elif [ -n "$LOCAL_ID" ]; then
+    echo "==> codesign with local identity $LOCAL_ID (not distributable)"
+    codesign --force --sign "$LOCAL_ID" "$APP" || codesign --force --sign - "$APP"
 else
     echo "==> codesign ad-hoc (no identity found)"
     codesign --force --sign - "$APP" >/dev/null 2>&1 || true

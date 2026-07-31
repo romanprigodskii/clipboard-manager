@@ -62,7 +62,25 @@ final class AppSettings: ObservableObject {
         static let maxItems = "maxItems"
     }
 
+    /// Settings lived under the old `com.paste.clipboard` bundle id before the
+    /// 2.0 rename, and a new bundle id starts with an empty domain — so pull
+    /// the stored values across once instead of silently resetting them.
+    private static func migrateLegacyDefaults() {
+        let defaults = UserDefaults.standard
+        guard defaults.object(forKey: Keys.retention) == nil,
+              defaults.object(forKey: Keys.maxItems) == nil,
+              let legacy = UserDefaults(suiteName: "com.paste.clipboard") else { return }
+        if let retention = legacy.object(forKey: Keys.retention) as? Int {
+            defaults.set(retention, forKey: Keys.retention)
+        }
+        if let maxItems = legacy.object(forKey: Keys.maxItems) as? Int {
+            defaults.set(maxItems, forKey: Keys.maxItems)
+        }
+    }
+
     private init() {
+        Self.migrateLegacyDefaults()
+
         let storedRetention = defaults.object(forKey: Keys.retention) as? Int
         retention = Retention(rawValue: storedRetention ?? Retention.sevenDays.rawValue) ?? .sevenDays
 
@@ -84,7 +102,7 @@ final class AppSettings: ObservableObject {
                 }
             }
         } catch {
-            NSLog("Paste: launch-at-login change failed: \(error)")
+            NSLog("Clipwell: launch-at-login change failed: \(error)")
         }
     }
 }

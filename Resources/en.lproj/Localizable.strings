@@ -3,15 +3,15 @@
 "menu.new_item" = "New Text Item";
 "menu.settings" = "Settings…";
 "menu.allow_paste" = "Allow Automatic Paste…";
-"menu.about" = "About Paste";
-"menu.quit" = "Quit Paste";
+"menu.about" = "About Clipwell";
+"menu.quit" = "Quit Clipwell";
 
 /* Alerts */
 "alert.auto_paste_on.title" = "Automatic Paste Enabled";
 "alert.auto_paste_on.body" = "Accessibility access is already granted.";
 "alert.about.body" = "Clipboard manager for macOS.\nHot key: ⌘⇧V";
 "alert.allow_paste.title" = "Allow Automatic Paste";
-"alert.allow_paste.body" = "Item copied to clipboard — paste manually for now (⌘V).\n\nTo enable automatic pasting, add Paste in System Settings → Privacy & Security → Accessibility, then relaunch Paste.";
+"alert.allow_paste.body" = "Item copied to clipboard — paste manually for now (⌘V).\n\nTo enable automatic pasting, add Clipwell in System Settings → Privacy & Security → Accessibility, then relaunch Clipwell.";
 
 /* Buttons */
 "btn.open_settings" = "Open Settings";
@@ -20,7 +20,7 @@
 "btn.allow" = "Allow…";
 
 /* Windows / dialogs */
-"window.settings" = "Paste Settings";
+"window.settings" = "Clipwell Settings";
 "dlg.rename" = "Rename";
 "dlg.edit" = "Edit";
 "dlg.new_item" = "New Text Item";

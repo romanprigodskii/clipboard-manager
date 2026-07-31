@@ -13,13 +13,14 @@ final class ClipboardStore: ObservableObject {
     /// Serial queue for all disk work. Encoding a history that holds
     /// multi-megabyte text items after every capture stalled the main thread,
     /// which read as system-wide lag while copying.
-    private let ioQueue = DispatchQueue(label: "com.paste.store-io", qos: .utility)
+    private let ioQueue = DispatchQueue(label: "io.clipwell.store-io", qos: .utility)
     private var pendingSave: DispatchWorkItem?
 
     init() {
         let support = FileManager.default.urls(for: .applicationSupportDirectory,
                                                in: .userDomainMask)[0]
-        baseDir = support.appendingPathComponent("Paste", isDirectory: true)
+        baseDir = support.appendingPathComponent("Clipwell", isDirectory: true)
+        Self.migrateLegacyStore(to: baseDir, in: support)
         imagesDir = baseDir.appendingPathComponent("images", isDirectory: true)
         try? FileManager.default.createDirectory(at: imagesDir,
                                                  withIntermediateDirectories: true)
@@ -31,6 +32,22 @@ final class ClipboardStore: ObservableObject {
         NotificationCenter.default.addObserver(
             forName: .pasteRetentionChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.prune() }
+        }
+    }
+
+    /// The app shipped as "Paste" until 2.0. Carry that history over on first
+    /// launch under the new name so the rename doesn't look like data loss.
+    /// Only ever runs when the new folder does not exist yet.
+    private static func migrateLegacyStore(to baseDir: URL, in support: URL) {
+        let fm = FileManager.default
+        let legacy = support.appendingPathComponent("Paste", isDirectory: true)
+        guard !fm.fileExists(atPath: baseDir.path),
+              fm.fileExists(atPath: legacy.path) else { return }
+        do {
+            try fm.moveItem(at: legacy, to: baseDir)
+            NSLog("Clipwell: migrated history from the previous 'Paste' folder.")
+        } catch {
+            NSLog("Clipwell: could not migrate the old history (\(error)).")
         }
     }
 
@@ -60,7 +77,7 @@ final class ClipboardStore: ObservableObject {
         } catch {
             // Don't silently destroy a corrupt file — back it up so the data
             // (and any orphaned images) remain diagnosable.
-            NSLog("Paste: failed to load history (\(error)); backing up corrupt file.")
+            NSLog("Clipwell: failed to load history (\(error)); backing up corrupt file.")
             let backup = baseDir.appendingPathComponent("items.json.corrupt")
             try? FileManager.default.removeItem(at: backup)
             try? FileManager.default.moveItem(at: itemsFile, to: backup)

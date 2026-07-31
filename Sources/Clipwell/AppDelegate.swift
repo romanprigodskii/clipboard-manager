@@ -32,7 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
         NSApp.setActivationPolicy(.accessory)
 
         // Use the bundled icon at runtime (About panel, alerts, etc.).
-        if let iconURL = Bundle.main.url(forResource: "Paste", withExtension: "icns"),
+        if let iconURL = Bundle.main.url(forResource: "Clipwell", withExtension: "icns"),
            let icon = NSImage(contentsOf: iconURL) {
             NSApp.applicationIconImage = icon
         }
@@ -44,7 +44,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
         let hotKeyStatus = hotKey.register(keyCode: UInt32(kVK_ANSI_V),
                                            modifiers: UInt32(cmdKey | shiftKey))
         if hotKeyStatus != noErr {
-            NSLog("[Paste] ⌘⇧V hot key registration failed (OSStatus \(hotKeyStatus)). " +
+            NSLog("[Clipwell] ⌘⇧V hot key registration failed (OSStatus \(hotKeyStatus)). " +
                   "Another app may already own this shortcut.")
         }
 
@@ -122,7 +122,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let button = statusItem.button {
             button.image = NSImage(systemSymbolName: "doc.on.clipboard",
-                                   accessibilityDescription: "Paste")
+                                   accessibilityDescription: "Clipwell")
             // Single (left) click toggles the bar; right / two-finger click
             // opens the menu. We therefore drive the button via an action and
             // attach the menu on demand instead of `statusItem.menu`.
@@ -176,7 +176,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
         hideBar(restoreFocus: false)   // an alert must not open under the bar
         NSApp.activate()
         let alert = NSAlert()
-        alert.messageText = "Paste"
+        alert.messageText = "Clipwell"
         alert.informativeText = L("alert.about.body")
         alert.runModal()
     }
@@ -230,8 +230,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
     private func positionPanel() {
         guard let panel, let screen = activeScreen else { return }
         // Flush to the very bottom edge, full frame width — the bar slides
-        // over a pinned Dock (bottom or side) instead of stacking above it,
-        // like the original Paste. visibleFrame would inset it, leaving the
+        // over a pinned Dock (bottom or side) instead of stacking above it.
+        // visibleFrame would inset it, leaving the
         // bar floating mid-air over a bottom Dock and chopped off by a side
         // one.
         let frame = NSRect(x: screen.frame.minX,
@@ -252,7 +252,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
 
     func showBar() {
         // Idempotent: re-requesting the bar while it's open must not recapture
-        // previousApp (which would then be Paste itself).
+        // previousApp (which would then be Clipwell itself).
         guard !isBarVisible else { return }
         if panel == nil { buildPanel() }
         closePreview()
@@ -299,7 +299,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
     }
 
     /// Remember the frontmost app so we can paste back into it — but never
-    /// capture Paste itself (e.g. when re-showing after a modal dialog).
+    /// capture Clipwell itself (e.g. when re-showing after a modal dialog).
     private func captureFrontmostAsPrevious() {
         guard let front = NSWorkspace.shared.frontmostApplication else { return }
         if front.bundleIdentifier == Bundle.main.bundleIdentifier { return }
@@ -511,7 +511,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
 
     /// Synthesize ⌘V into the target app. The target (especially a heavy app
     /// like a browser) may take a few dozen ms to regain focus after we hide,
-    /// so we retry until Paste is no longer frontmost instead of firing once
+    /// so we retry until Clipwell is no longer frontmost instead of firing once
     /// and giving up — otherwise the keystroke would be dropped while we're
     /// still the active app.
     private func scheduleAutoPaste(attempt: Int) {
@@ -637,7 +637,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, PasteActions {
         hideBar(restoreFocus: false)
         if let text = promptMultiline(title: L("dlg.new_item"), initial: ""),
            !text.isEmpty {
-            store.add(ClipboardItem(kind: .text, text: text, sourceAppName: "Paste"))
+            store.add(ClipboardItem(kind: .text, text: text, sourceAppName: "Clipwell"))
         }
         if wasVisible { showBar() }
     }

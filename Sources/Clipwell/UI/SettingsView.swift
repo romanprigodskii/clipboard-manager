@@ -61,7 +61,7 @@ struct SettingsView: View {
                     Label(L("s.clear"), systemImage: "trash")
                 }
                 Spacer()
-                Text("Paste 1.0")
+                Text(appVersionLabel)
                     .font(.system(size: 11))
                     .foregroundStyle(.tertiary)
             }
@@ -74,6 +74,13 @@ struct SettingsView: View {
 
     // MARK: - Pieces
 
+    /// Read from the bundle so the footer can't drift out of date the way a
+    /// hard-coded string did.
+    private var appVersionLabel: String {
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
+        return version.map { "Clipwell \($0)" } ?? "Clipwell"
+    }
+
     private var header: some View {
         HStack(spacing: 12) {
             if let icon = NSApp.applicationIconImage {
@@ -82,7 +89,7 @@ struct SettingsView: View {
                     .frame(width: 44, height: 44)
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text("Paste")
+                Text("Clipwell")
                     .font(.system(size: 16, weight: .semibold))
                 Text(L("s.subtitle"))
                     .font(.system(size: 12))

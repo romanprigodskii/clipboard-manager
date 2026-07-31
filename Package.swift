@@ -2,12 +2,12 @@
 import PackageDescription
 
 let package = Package(
-    name: "Paste",
+    name: "Clipwell",
     platforms: [.macOS(.v14)],
     targets: [
         .executableTarget(
-            name: "Paste",
-            path: "Sources/Paste"
+            name: "Clipwell",
+            path: "Sources/Clipwell"
         )
     ]
 )
