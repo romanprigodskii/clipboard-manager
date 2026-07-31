@@ -29,8 +29,10 @@ A native macOS clipboard manager built with Swift and SwiftUI. Everything you co
 **Homebrew**
 
 ```bash
-brew install --cask romanprigodskii/tap/clipwell
+brew install --cask --no-quarantine romanprigodskii/tap/clipwell
 ```
+
+(`--no-quarantine` is what keeps macOS from asking about an unidentified developer; it becomes unnecessary once the build is notarized.)
 
 **Or download** `Clipwell-Installer.dmg` from the [latest release](../../releases/latest), open it, and run `Install Clipwell.command` (right-click → Open the first time) or drag **Clipwell.app** to `/Applications`.
 
