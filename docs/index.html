@@ -262,7 +262,7 @@
   </p>
   <div class="cta-row">
     <a class="btn" href="https://github.com/romanprigodskii/clipwell/releases/latest/download/Clipwell-Installer.dmg">Download for macOS</a>
-    <span class="cmd"><span id="brewcmd">brew install --cask --no-quarantine romanprigodskii/tap/clipwell</span><button type="button" onclick="copyBrew(this)">Copy</button></span>
+    <span class="cmd"><span id="brewcmd">brew install --cask romanprigodskii/tap/clipwell</span><button type="button" onclick="copyBrew(this)">Copy</button></span>
   </div>
   <p class="meta"><span>Free &amp; open source</span><span>macOS 14+</span><span>No account, no sync, no telemetry</span></p>
 
@@ -407,11 +407,11 @@
       <div class="panel">
         <div class="tag">Homebrew</div>
         <h3>One command</h3>
-        <p style="color:var(--text-dim);font-size:15px;margin:8px 0 0">Nothing to click, nothing to drag. The <span class="inline-code">--no-quarantine</span> flag is what saves you the right-click step described opposite — it stops being necessary once the notarized build ships.</p>
+        <p style="color:var(--text-dim);font-size:15px;margin:8px 0 0">Nothing to click, nothing to drag.</p>
         <ol style="list-style:none;padding:0;margin-top:16px">
-          <li><code>brew install --cask --no-quarantine romanprigodskii/tap/clipwell</code></li>
+          <li><code>brew install --cask romanprigodskii/tap/clipwell</code></li>
         </ol>
-        <p style="color:var(--text-dim);font-size:15px;margin-top:14px">Update later with <span class="inline-code">brew upgrade --cask clipwell</span>.</p>
+        <p style="color:var(--text-dim);font-size:15px;margin-top:14px">Update later with <span class="inline-code">brew upgrade --cask clipwell</span>, remove it with <span class="inline-code">brew uninstall --cask clipwell</span>.</p>
       </div>
       <div class="panel">
         <div class="tag">Direct download</div>
@@ -427,11 +427,13 @@
     <div class="note" id="gatekeeper-note">
       <b>Why does macOS say the developer can't be verified?</b><br>
       Because this build isn't notarized by Apple yet — that needs a paid developer account, which is on
-      its way. Both routes above already handle it: <b>Install Clipwell.command</b> clears the download
-      flag for you, and <span class="inline-code">--no-quarantine</span> tells Homebrew not to set it in
-      the first place. Right-click → Open is the standard macOS way to run an app that hasn't been through
-      notarization, and it's needed only once. When the notarized build ships, none of this applies and
-      Clipwell opens on a plain double-click. Nothing about the app is hidden: the whole source is
+      its way. Until it lands, macOS asks once, whichever route you took:
+      <b>right-click → Open → Open</b>, or <b>System Settings → Privacy &amp; Security → Open Anyway</b>.
+      The <b>Install Clipwell.command</b> inside the DMG does it for you. After a Homebrew install the
+      equivalent is one line:
+      <span class="inline-code">xattr -dr com.apple.quarantine /Applications/Clipwell.app</span>.
+      Once the notarized build ships, none of this applies and Clipwell opens on a plain double-click.
+      Nothing about the app is hidden: the whole source is
       <a href="https://github.com/romanprigodskii/clipwell">on GitHub</a> and you can build it yourself.
     </div>
   </div>
