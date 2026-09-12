@@ -1,0 +1,47 @@
+<!-- Light palette. Dark.xaml defines exactly the same keys; every reference to
+     these brushes uses DynamicResource so the app follows the system theme
+     while it is running. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Bar: a light veil over the system acrylic, or an opaque sheet when the
+         OS gives us no blur to sit on. -->
+    <SolidColorBrush x:Key="Bar.Overlay" Color="#1FFFFFFF" />
+    <SolidColorBrush x:Key="Bar.BackgroundOpaque" Color="#F7F8FA" />
+    <SolidColorBrush x:Key="Bar.Border" Color="#22000000" />
+
+    <SolidColorBrush x:Key="Window.Background" Color="#F5F6F8" />
+    <SolidColorBrush x:Key="Surface" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Surface.Alt" Color="#F2F3F5" />
+    <SolidColorBrush x:Key="Surface.Border" Color="#14000000" />
+
+    <SolidColorBrush x:Key="Text.Primary" Color="#1B1D1F" />
+    <SolidColorBrush x:Key="Text.Secondary" Color="#6A6F76" />
+    <SolidColorBrush x:Key="Text.Tertiary" Color="#9AA0A6" />
+    <SolidColorBrush x:Key="Text.OnColor" Color="#FFFFFF" />
+
+    <SolidColorBrush x:Key="Separator" Color="#1F000000" />
+
+    <SolidColorBrush x:Key="Field.Background" Color="#0D000000" />
+    <SolidColorBrush x:Key="Field.BackgroundActive" Color="#16000000" />
+
+    <SolidColorBrush x:Key="Control.Background" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Control.Border" Color="#2E000000" />
+    <SolidColorBrush x:Key="Control.Hover" Color="#12000000" />
+    <SolidColorBrush x:Key="Control.Pressed" Color="#1E000000" />
+    <SolidColorBrush x:Key="Control.Track" Color="#25000000" />
+
+    <SolidColorBrush x:Key="Danger" Color="#C4291F" />
+
+    <SolidColorBrush x:Key="Menu.Background" Color="#FBFBFB" />
+    <SolidColorBrush x:Key="Menu.Border" Color="#26000000" />
+
+    <!-- Accent is replaced at runtime with the Windows accent colour; this is
+         the Clipwell teal it falls back to. -->
+    <SolidColorBrush x:Key="Accent.Brush" Color="#14A5A0" />
+    <SolidColorBrush x:Key="Accent.Soft" Color="#2A14A5A0" />
+    <SolidColorBrush x:Key="Accent.Outline" Color="#8C14A5A0" />
+
+    <Color x:Key="Shadow.Color">#000000</Color>
+
+</ResourceDictionary>

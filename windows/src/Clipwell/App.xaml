@@ -1,0 +1,17 @@
+<Application x:Class="Clipwell.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             ShutdownMode="OnExplicitShutdown">
+    <!-- No StartupUri: Clipwell lives in the notification area and only shows a
+         window when the user asks for one. -->
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!-- The palette is merged at index 0 by Theme.Apply() before any
+                     window is created; everything here refers to it through
+                     DynamicResource so a system theme switch is picked up live. -->
+                <ResourceDictionary Source="/Themes/Shared.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

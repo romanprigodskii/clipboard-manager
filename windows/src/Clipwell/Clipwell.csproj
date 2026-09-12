@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Clipwell</RootNamespace>
+    <AssemblyName>Clipwell</AssemblyName>
+    <AssemblyTitle>Clipwell</AssemblyTitle>
+
+    <!-- Per-monitor DPI v2, asInvoker, long paths. -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Resources/Clipwell.ico</ApplicationIcon>
+
+    <!-- Windows 10 1809 is the floor in practice: that is where Segoe MDL2
+         icons, acrylic blur and AddClipboardFormatListener all behave as this
+         app expects. It is not declared as TargetPlatformVersion because
+         nothing here needs the WinRT projections that would pull in. -->
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+
+    <!-- The UI ships its own two-language string table, so the framework's
+         satellite assemblies are dead weight. -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+
+    <!-- WPF cannot be trimmed; single-file publish is handled in publish.ps1. -->
+    <PublishTrimmed>false</PublishTrimmed>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Clipwell.Core/Clipwell.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The WPF SDK leaves System.IO out of the implicit usings because
+         System.Windows.Shapes.Path would collide with System.IO.Path. This app
+         never uses the shape in code, so bring both in and settle the name. -->
+    <Using Include="System.IO" />
+    <Using Include="System.IO.Path" Alias="Path" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Embedded for WPF (window icons) and also copied next to the exe, which
+         is where the tray icon falls back to if the icon resource cannot be
+         read. -->
+    <Resource Include="Resources/Clipwell.ico" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
