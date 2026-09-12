@@ -1,6 +1,8 @@
 # Clipwell
 
-A native macOS clipboard manager built with Swift and SwiftUI. Everything you copy stays in a bar you summon with a hotkey — no Electron, no account, no subscription.
+A native clipboard manager. Everything you copy stays in a bar you summon with a hotkey — no Electron, no account, no subscription.
+
+The macOS app is Swift and SwiftUI; the **Windows** app is C# and WPF and lives in [`windows/`](windows/README.md). Same bar, same cards, same keys, same history format.
 
 **Website:** https://romanprigodskii.github.io/clipwell/
 
@@ -24,7 +26,22 @@ A native macOS clipboard manager built with Swift and SwiftUI. Everything you co
 - Settings: history retention (1 day … forever), item cap, launch at login, accessibility grant
 - Multilingual: **English** and **Russian** UI (follows the system language)
 
-## Installation
+## Windows
+
+A full port with the same behaviour: `Ctrl+Shift+V` opens the bar, the same
+cards and keys, the same two languages, per-monitor DPI, acrylic blur, and the
+history in `%APPDATA%\Clipwell`. Automatic paste needs no permission on Windows.
+
+See **[windows/README.md](windows/README.md)** to install, build or read how it
+is put together.
+
+```powershell
+cd windows
+.\scripts\run.ps1        # build and launch
+.\scripts\publish.ps1    # dist\win-x64-selfcontained\Clipwell.exe
+```
+
+## Installation (macOS)
 
 **Homebrew**
 
