@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Clipwell — clipboard history for macOS</title>
-<meta name="description" content="Clipwell is a small, native clipboard manager for macOS. Press ⌘⇧V and everything you copied slides up from the bottom of the screen. Free and open source.">
-<meta property="og:title" content="Clipwell — clipboard history for macOS">
+<title>Clipwell — clipboard history for macOS and Windows</title>
+<meta name="description" content="Clipwell is a small, native clipboard manager for macOS and Windows. Press ⌘⇧V (Ctrl+Shift+V on Windows) and everything you copied slides up from the bottom of the screen. Free and open source.">
+<meta property="og:title" content="Clipwell — clipboard history for macOS and Windows">
 <meta property="og:description" content="Everything you copied, one keystroke away. Native, free, open source, and entirely local.">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2312B5A3'/%3E%3Crect x='26' y='17' width='19' height='24' rx='4' fill='%23fff'/%3E%3Crect x='19' y='23' width='19' height='24' rx='4' fill='%2312B5A3' stroke='%23fff' stroke-width='2.5'/%3E%3C/svg%3E">
@@ -249,7 +249,7 @@
         <a href="#install">Install</a>
         <a href="https://github.com/romanprigodskii/clipwell">GitHub</a>
       </div>
-      <a class="btn small" href="https://github.com/romanprigodskii/clipwell/releases/latest/download/Clipwell-Installer.dmg">Download</a>
+      <a class="btn small" href="#install">Download</a>
     </nav>
   </div>
 </header>
@@ -259,15 +259,16 @@
 <div class="wrap hero">
   <h1>Everything you copied,<br><span class="accent">one keystroke away</span></h1>
   <p class="lede">
-    Clipwell keeps the history of your Mac's clipboard. Press ⌘⇧V and the last few hundred
-    things you copied slide up from the bottom of the screen — text, links, images, files.
-    Pick one and it pastes straight back into whatever you were doing.
+    Clipwell keeps your clipboard history. Press ⌘⇧V — Ctrl+Shift+V on Windows — and the last
+    few hundred things you copied slide up from the bottom of the screen: text, links, images,
+    files. Pick one and it pastes straight back into whatever you were doing.
   </p>
   <div class="cta-row">
     <a class="btn" href="https://github.com/romanprigodskii/clipwell/releases/latest/download/Clipwell-Installer.dmg">Download for macOS</a>
+    <a class="btn ghost" href="https://github.com/romanprigodskii/clipwell/releases/latest/download/Clipwell-win-x64.zip">Download for Windows</a>
     <span class="cmd"><span id="brewcmd">brew install --cask romanprigodskii/tap/clipwell</span><button type="button" onclick="copyBrew(this)">Copy</button></span>
   </div>
-  <p class="meta"><span>Free &amp; open source</span><span>macOS 14+</span><span>No account, no sync, no telemetry</span></p>
+  <p class="meta"><span>Free &amp; open source</span><span>macOS 14+ &amp; Windows 10/11</span><span>No account, no sync, no telemetry</span></p>
 
   <div class="mock-outer">
     <div class="mock">
@@ -378,7 +379,8 @@
 <section id="shortcuts">
   <div class="wrap">
     <h2>Keyboard first</h2>
-    <p class="sub">The bar is built to be driven without the mouse — though clicking works everywhere too.</p>
+    <p class="sub">The bar is built to be driven without the mouse — though clicking works everywhere too.
+      On Windows every ⌘ below is Ctrl, and the bar opens with Ctrl+Shift+V.</p>
     <div class="cols">
       <table>
         <tr><td><kbd>⌘⇧V</kbd></td><td>Open or close the bar</td></tr>
@@ -405,10 +407,10 @@
 <section id="install" class="soft">
   <div class="wrap">
     <h2>Install it</h2>
-    <p class="sub">Two ways, both free. Requires macOS 14 Sonoma or newer.</p>
+    <p class="sub">All free. Needs macOS 14 Sonoma or newer, or Windows 10 (1809+) or 11.</p>
     <div class="install">
       <div class="panel">
-        <div class="tag">Homebrew</div>
+        <div class="tag">macOS · Homebrew</div>
         <h3>One command</h3>
         <p style="color:var(--text-dim);font-size:15px;margin:8px 0 0">Nothing to click, nothing to drag.</p>
         <ol style="list-style:none;padding:0;margin-top:16px">
@@ -417,13 +419,24 @@
         <p style="color:var(--text-dim);font-size:15px;margin-top:14px">Update later with <span class="inline-code">brew upgrade --cask clipwell</span>, remove it with <span class="inline-code">brew uninstall --cask clipwell</span>.</p>
       </div>
       <div class="panel">
-        <div class="tag">Direct download</div>
+        <div class="tag">macOS · Direct download</div>
         <h3>Disk image</h3>
         <ol>
           <li><a href="https://github.com/romanprigodskii/clipwell/releases/latest/download/Clipwell-Installer.dmg">Download Clipwell-Installer.dmg</a> and open it.</li>
           <li>Right-click <b>Install Clipwell.command</b> → <b>Open</b> → <b>Open</b>. It copies the app to your Applications folder and launches it.</li>
           <li>Allow automatic pasting: System Settings → Privacy &amp; Security → Accessibility → enable <b>Clipwell</b>.</li>
         </ol>
+      </div>
+      <div class="panel">
+        <div class="tag">Windows</div>
+        <h3>Portable build</h3>
+        <p style="color:var(--text-dim);font-size:15px;margin:8px 0 0">Nothing to install, no administrator rights.</p>
+        <ol>
+          <li><a href="https://github.com/romanprigodskii/clipwell/releases/latest/download/Clipwell-win-x64.zip">Download Clipwell-win-x64.zip</a> and unzip it anywhere.</li>
+          <li>Run <b>Clipwell.exe</b>. SmartScreen asks once: <b>More info</b> → <b>Run anyway</b>.</li>
+          <li>Press <span class="inline-code">Ctrl+Shift+V</span>. The icon lives in the notification area — right-click it for Settings.</li>
+        </ol>
+        <p style="color:var(--text-dim);font-size:15px;margin-top:14px">On an ARM machine take <a href="https://github.com/romanprigodskii/clipwell/releases/latest/download/Clipwell-win-arm64.zip">Clipwell-win-arm64.zip</a> instead. Automatic pasting needs no permission on Windows, and there is a switch for it in Settings.</p>
       </div>
     </div>
 
@@ -439,15 +452,24 @@
       Nothing about the app is hidden: the whole source is
       <a href="https://github.com/romanprigodskii/clipwell">on GitHub</a> and you can build it yourself.
     </div>
+
+    <div class="note" id="smartscreen-note">
+      <b>And on Windows?</b><br>
+      The same wall with a different name. The Windows build isn't signed with a code-signing
+      certificate yet, so SmartScreen says <b>“Windows protected your PC”</b> the first time you run
+      it — <b>More info</b> → <b>Run anyway</b>, once. Everything else is plain: Clipwell asks for no
+      permissions, never wants administrator rights, and the same source builds it.
+    </div>
   </div>
 </section>
 
 <section>
   <div class="wrap">
-    <h2>Your clipboard never leaves the Mac</h2>
+    <h2>Your clipboard never leaves your computer</h2>
     <p class="sub">
       Clipwell has no server, no account and no analytics. History lives in
-      <span class="inline-code">~/Library/Application&nbsp;Support/Clipwell/</span> and goes nowhere else.
+      <span class="inline-code">~/Library/Application&nbsp;Support/Clipwell/</span> — or
+      <span class="inline-code">%APPDATA%\Clipwell</span> on Windows — and goes nowhere else.
       There is no sync, and that's deliberate: the fastest way to keep clipboard data private is not to move it.
     </p>
 
@@ -457,16 +479,20 @@
         <p>Yes — MIT licensed, no paid tier, no trial. Source and releases are on GitHub.</p>
       </details>
       <details>
-        <summary>Does it sync with my iPhone?</summary>
-        <p>No. It's a Mac-only app and stores everything locally. macOS Universal Clipboard keeps working alongside it as usual.</p>
+        <summary>Does it sync between my devices?</summary>
+        <p>No. Everything stays on the machine you copied it on — there is no server to sync through, and the macOS and Windows builds don't talk to each other. macOS Universal Clipboard and Windows' own Win+V history keep working alongside it as usual.</p>
       </details>
       <details>
         <summary>Will it store my passwords?</summary>
         <p>No. Password managers mark what they put on the clipboard as concealed or transient, and Clipwell skips those items entirely — they never reach memory or disk.</p>
       </details>
       <details>
+        <summary>Is there a Windows version?</summary>
+        <p>Yes — the same app, written in C# and WPF, with <b>Ctrl+Shift+V</b> instead of ⌘⇧V and the same cards, keys and history format. <a href="https://github.com/romanprigodskii/clipwell/releases/latest/download/Clipwell-win-x64.zip">Download it here</a>, or read <a href="https://github.com/romanprigodskii/clipwell/tree/main/windows">how it is put together</a>.</p>
+      </details>
+      <details>
         <summary>Why does it want Accessibility access?</summary>
-        <p>Only to press ⌘V for you in the app you were working in. Deny it and everything else still works — the item lands on the clipboard and you paste it yourself.</p>
+        <p>Only to press ⌘V for you in the app you were working in. Deny it and everything else still works — the item lands on the clipboard and you paste it yourself. On Windows nothing has to be granted at all, and pasting for you can be switched off in Settings.</p>
       </details>
       <details>
         <summary>How much does it store?</summary>
@@ -474,7 +500,7 @@
       </details>
       <details>
         <summary>How do I uninstall it?</summary>
-        <p>Quit from the menu bar icon, drag <b>Clipwell.app</b> to the Trash, and delete <span class="inline-code">~/Library/Application Support/Clipwell</span> if you want the history gone too. Homebrew users: <span class="inline-code">brew uninstall --cask clipwell</span>.</p>
+        <p>Quit from the menu bar icon, drag <b>Clipwell.app</b> to the Trash, and delete <span class="inline-code">~/Library/Application Support/Clipwell</span> if you want the history gone too. Homebrew users: <span class="inline-code">brew uninstall --cask clipwell</span>. On Windows: quit from the notification-area icon, delete <b>Clipwell.exe</b>, and delete <span class="inline-code">%APPDATA%\Clipwell</span>.</p>
       </details>
       <details>
         <summary>I used this when it was called Paste — do I lose my history?</summary>
@@ -490,6 +516,7 @@
     <p class="sub">Or one download. Uninstalling is just as quick if it isn't for you.</p>
     <div class="cta-row">
       <a class="btn" href="https://github.com/romanprigodskii/clipwell/releases/latest/download/Clipwell-Installer.dmg">Download for macOS</a>
+      <a class="btn ghost" href="https://github.com/romanprigodskii/clipwell/releases/latest/download/Clipwell-win-x64.zip">Download for Windows</a>
       <a class="btn ghost" href="https://github.com/romanprigodskii/clipwell">View the source</a>
     </div>
   </div>
