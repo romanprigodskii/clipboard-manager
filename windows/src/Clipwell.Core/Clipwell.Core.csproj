@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Clipwell.Core</RootNamespace>
+    <!-- Deliberately platform-neutral: the model, the history store and the
+         search/selection logic are the parts worth unit-testing, and they run
+         on the dev machine (macOS) as well as on Windows. -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- LogicalName pins the resource name so it does not depend on how the
+         host platform spells path separators (this project is also built from
+         macOS). WithCulture=false is required: the SDK otherwise reads the
+         ".en"/".ru" in the file name as a culture and moves the strings into
+         satellite assemblies, where GetManifestResourceStream never finds
+         them. -->
+    <EmbeddedResource Include="Strings/strings.en.json" LogicalName="Clipwell.Core.Strings.strings.en.json" WithCulture="false" />
+    <EmbeddedResource Include="Strings/strings.ru.json" LogicalName="Clipwell.Core.Strings.strings.ru.json" WithCulture="false" />
+  </ItemGroup>
+
+</Project>

@@ -28,6 +28,14 @@ xcuserdata/
 # Swift Package Manager
 .swiftpm/
 
+# .NET (the Windows port)
+[Bb]in/
+[Oo]bj/
+windows/dist/
+*.user
+*.suo
+.vs/
+
 # Certificates & keys
 *.p12
 *.pem
